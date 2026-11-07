@@ -1,8 +1,53 @@
 import { Request, Response } from "express";
 import { supabaseClient } from "../../../libs/supabase";
-import { uploadFilesToFolder } from "../../../libs/storage";
+import {
+  getSignedUrlsInFolder,
+  uploadFilesToFolder,
+} from "../../../libs/storage";
 import { PRACTICES_PHOTOS_BUCKET } from "../utils";
 import { createMulchingPracticeSchema } from "./schemas";
+
+export const getMulchingPracticeById = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const areaId = req.params.areaId as string;
+    const practiceId = req.params.practiceId as string;
+
+    const supabase = supabaseClient(req.token!);
+
+    // queried from the child side: many-to-one embeds as an object, so `details` is not an array
+    const { data, error } = await supabase
+      .from("mulching_practices")
+      .select(
+        `material, material_other, mulch_amount_in_kg, coverage,
+         practices!inner (id, type, crop, started_at, finished_at, tillage_practice)`,
+      )
+      .eq("practice_id", practiceId)
+      .eq("practices.area_id", areaId)
+      .single();
+
+    if (error || !data) {
+      res.status(404).json({ error: "Practice not found" });
+      return;
+    }
+
+    const { practices: practice, ...details } = data;
+
+    const photoList = await getSignedUrlsInFolder(
+      supabase,
+      PRACTICES_PHOTOS_BUCKET,
+      `${req.userId}/${practiceId}`,
+    );
+
+    res.json({ ...practice, details, photoList });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Something went wrong";
+    res.status(500).json({ error: message });
+  }
+};
 
 export const createMulchingPractice = async (
   req: Request,

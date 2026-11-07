@@ -47,14 +47,14 @@ All routes are prefixed with `API_PREFIX` (`/api/v1`) defined in `src/constants.
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | GET | `/areas/:farmId` | Yes | List the areas of a farm, newest first (`created_at`) |
-| GET | `/areas/:farmId/:areaId` | Yes | Get one area of a farm, plus `photos: string[]` (signed URLs) |
+| GET | `/areas/:farmId/:areaId` | Yes | Get one area of a farm, plus `photoList: string[]` (signed URLs) |
 | POST | `/areas/:farmId` | Yes | Add area — multipart/form-data: `photoList` (1–10 files) + `name`, `description`, `tillagePractice`, `crop`, `monthsUnderPractice`, `boundaries` (JSON string, ≥ 3 points), `attestationSignature` |
 
 ### Practices — `src/routes/practices.ts`
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
 | GET | `/practices/:areaId` | Yes | List practices of an area, newest `started_at` first (card fields: `id`, `type`, `crop`, `started_at`, `finished_at`, `tillage_practice`, `created_at`) |
-| GET | `/practices/:areaId/:practiceId` | Yes | Practice detail: full `practices` row + `details` (child row matching `type`) + `photos: string[]` (signed URLs from `practices_photos/{userId}/{practiceId}`) |
+| GET | `/practices/:areaId/mulching/:practiceId` | Yes | Mulching practice detail, only what the Practice panel shows: `id`, `type`, `crop`, `started_at`, `finished_at`, `tillage_practice` + `details` (`material`, `material_other`, `mulch_amount_in_kg`, `coverage`) + `photoList: string[]` (signed URLs from `practices_photos/{userId}/{practiceId}`); 404 if the practice isn't mulching. The frontend picks the endpoint from the card's `type`; each future type gets its own GET next to its POST |
 | POST | `/practices/:areaId/mulching` | Yes | Start a mulching practice — multipart/form-data: `photoList` (1–10) + step fields (`crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage`, `attestationSignature`; optional: `plantedAt` (omitted = not planted yet), `materialOther`, `sourceDescription`, JSON sub-forms `tillage`/`fertilizer`/`burning`/`compostOrManure`). Inserts `practices` + `mulching_practices` atomically via the `create_mulching_practice` DB function; 409 if the area already has an active practice |
 
 ### Health — `src/routes/health.ts`
@@ -96,6 +96,7 @@ All routes are prefixed with `API_PREFIX` (`/api/v1`) defined in `src/constants.
 - Upload: `photosUpload` in `src/libs/multer.ts` (shared by areas and practices) is used directly as route middleware (field `photoList`, max 10 files, 5 MB each, JPG/PNG). `addNewAreaInFarm` generates the area id (`randomUUID`), uploads the photos to `{userId}/{areaId}/` first, then inserts the area with that id — so an area never exists without photos.
 - Helpers in `src/libs/storage.ts`: `uploadFilesToFolder` (returns `true` if all uploads succeeded) and `getSignedUrlsInFolder` (lists a folder, returns an array of 1-hour signed URLs; throws on storage errors).
 - Storage RLS (migration `*_areas_baseline_photos_policies.sql`): INSERT/SELECT allowed only when the first folder of the path equals the JWT `sub`. Nothing is persisted in the `areas` table for photos — the folder is the link.
+- **Photo naming standard:** the upload field and the response field are both `photoList` (`string[]` of signed URLs in GET responses), in every endpoint that sends or returns photos.
 - If the upload fails, nothing is created. If the insert fails after the upload, the photos stay in a folder no area points to (harmless; no cleanup job yet).
 
 ## Business Model: Carbon-Credit Practices

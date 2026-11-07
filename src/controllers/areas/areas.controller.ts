@@ -54,13 +54,13 @@ export const getAreaById = async (
       return;
     }
 
-    const photos = await getSignedUrlsInFolder(
+    const photoList = await getSignedUrlsInFolder(
       supabase,
       AREAS_BASELINE_PHOTOS_BUCKET,
       `${req.userId}/${areaId}`,
     );
 
-    res.json({ ...area, photos });
+    res.json({ ...area, photoList });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Something went wrong";
