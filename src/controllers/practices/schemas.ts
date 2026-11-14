@@ -12,7 +12,6 @@ export const coverageLevel = z.enum(["all", "about_half", "small_part"]);
 
 const tillageSchema = z.object({
   times: z.number().int().min(1).max(3), // 3 = "3 or more"
-  tool: z.enum(["hand_hoe", "animal_plow", "tractor"]),
   area: coverageLevel,
 });
 
@@ -38,17 +37,11 @@ const burningSchema = z
     path: ["other"],
   });
 
-const compostOrManureSchema = z.object({
-  type: z.enum(["compost", "manure"]),
-  amountInKg: z.number().positive(),
-});
-
 export const baselineFields = {
   crop: cropSchema,
   plantedAt: z.iso.datetime({ offset: true }).optional(),
   tillage: jsonField(tillageSchema).optional(),
   fertilizer: jsonField(fertilizerSchema).optional(),
   burning: jsonField(burningSchema).optional(),
-  compostOrManure: jsonField(compostOrManureSchema).optional(),
   attestationSignature: z.string(),
 };

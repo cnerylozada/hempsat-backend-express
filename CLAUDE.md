@@ -55,7 +55,7 @@ All routes are prefixed with `API_PREFIX` (`/api/v1`) defined in `src/constants.
 |--------|------|------|-------------|
 | GET | `/practices/:areaId` | Yes | List practices of an area, newest `started_at` first (card fields: `id`, `type`, `crop`, `started_at`, `finished_at`, `tillage_practice`, `created_at`) |
 | GET | `/practices/:areaId/mulching/:practiceId` | Yes | Mulching practice detail, only what the Practice panel shows: `id`, `type`, `crop`, `started_at`, `finished_at`, `tillage_practice` + `details` (`material`, `material_other`, `mulch_amount_in_kg`, `coverage`) + `photoList: string[]` (signed URLs from `practices_photos/{userId}/{practiceId}`); 404 if the practice isn't mulching. The frontend picks the endpoint from the card's `type`; each future type gets its own GET next to its POST |
-| POST | `/practices/:areaId/mulching` | Yes | Start a mulching practice — multipart/form-data: `photoList` (1–10) + step fields (`crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage`, `attestationSignature`; optional: `plantedAt` (omitted = not planted yet), `materialOther`, `sourceDescription`, JSON sub-forms `tillage`/`fertilizer`/`burning`/`compostOrManure`). Inserts `practices` + `mulching_practices` atomically via the `create_mulching_practice` DB function; 409 if the area already has an active practice |
+| POST | `/practices/:areaId/mulching` | Yes | Start a mulching practice — multipart/form-data: `photoList` (1–10) + step fields (`crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage`, `attestationSignature`; optional: `plantedAt` (omitted = not planted yet), `materialOther`, `sourceDescription`, JSON sub-forms `tillage`/`fertilizer`/`burning`). Inserts `practices` + `mulching_practices` atomically via the `create_mulching_practice` DB function; 409 if the area already has an active practice |
 
 ### Health — `src/routes/health.ts`
 | Method | Path | Auth | Description |
@@ -103,13 +103,27 @@ All routes are prefixed with `API_PREFIX` (`/api/v1`) defined in `src/constants.
 
 HempSat helps farmers earn carbon credits (Verra-style methodology) for regenerative practices. Every field stored must be relevant to the business, the customer (farmer), an auditor and Verra — don't keep columns that can be derived from others unless they are the claim being signed; zero/no-till is the highest-value, highest-scrutiny claim.
 
+**Which practices we support (selection rules):** an action is only offered if it (1) yields the greatest possible carbon credits, (2) in the shortest possible time, (3) is easy, common among farmers and needs no special devices, (4) is available to any farmer in the world (Peru, India, Africa…), and (5) every start/check-in field is relevant to Verra or the credit business. Each main practice has its own start and check-in forms, so only a few are built. Rejected by these rules: agroforestry (slow, credits from years 3–5), biochar (kiln, separate VM0044), rice AWD (rice only, separate methodology), rotational grazing (livestock only), precision fertilizer (devices).
+
+**Main practices (the picker, `practice_type` enum) and the sub-practices each one registers.** A main practice's forms also record its sub-practices, so one flow covers several actions:
+| Main practice (farmer label → enum) | Sub-practices it registers | Status |
+|---|---|---|
+| Mulch & keep crop residue → `mulching` | mulching; stop burning crop residue (residue stays on the soil) | Start implemented, check-ins future |
+| Compost & manure → `organic_amendments` | compost/manure; cut synthetic nitrogen (compost replaces part of the urea/NPK) | Future |
+| Cover crops & beans → `cover_crops` | cover crops; legumes fixing nitrogen (species list); intercropping (sown with the main crop) | Future |
+| Every practice (shared snapshot and check-in step 2) | no-till / reduced tillage; stop burning; cut synthetic nitrogen, re-measured over time | `practices` snapshot implemented |
+
+Sub-practices are not columns or tables of their own: they come from the shared "Did any of these happen?" answers and from each type's own fields. Credits are only earned for a **change from the baseline** (additionality), so `areas` still needs a ~3-year history (crops, plowing, fertilizer, burning, compost/manure, irrigation); that is the biggest open gap. Farmer-facing names are the labels above; the DB enum values stay `mulching`, `organic_amendments`, `cover_crops`.
+
 **Entity split — each entity has one purpose:**
 | Entity | Purpose | Status |
 |--------|---------|--------|
 | `areas` | Registered land baseline (tillage, crop, months under practice, photos) | Implemented |
 | `practices` | Shared parent: the **baseline / "day zero"** of a practice on an area | Implemented |
 | `mulching_practices` | Child of `practices` with mulching-specific day-zero data | Implemented |
-| `mulching_check_ins`, `organic_amendment_check_ins` | **Monitoring** over time | Future |
+| `check_ins` | **Monitoring** parent: shared "Since your last check-in" answers (tillage, fertilizer, burning, compost/manure, each with its `_at` date) + `planted_at` + signature; many per practice | Table implemented (no endpoints yet) |
+| `mulching_check_ins` | Child of `check_ins` (`check_in_id` unique, composite FK `(check_in_id, practice_type)`): `mulch_remaining` (`all`/`about_half`/`small_part`/`none`) + optional "added mulch" sub-form (`mulch_added_at`, `material`, `material_state`, `source`, `mulch_amount_in_kg`, filled together); inserted with `check_ins` by the `create_mulching_check_in` DB function | Migration written, not pushed |
+| `organic_amendments_check_ins`, `cover_crops_check_ins` | Other children of `check_ins` | Future |
 | `practice_closures` | **End** of a practice | Future |
 | `organic_amendments_practices`, `cover_crops_practices` | Other children of `practices` (`practice_type` enum already lists them) | Future |
 
@@ -123,19 +137,19 @@ HempSat helps farmers earn carbon credits (Verra-style methodology) for regenera
 - **Optional request fields:** the frontend appends an optional field only when the farmer filled it — never `""`, `null` or `undefined` (FormData would send the text). Schemas use `.optional()`; the controller passes the value straight through, and a missing key becomes `NULL` in the DB function (`jsonb_populate_record`).
 - Date columns use the `_at` suffix (`planted_at`, `started_at`, `finished_at`) and are `timestamptz`, same as `created_at`; requests send ISO datetimes (`2026-10-08T16:07:00.000Z`) and the frontend renders the day in the viewer's timezone.
 
-**`practices` baseline snapshot ("Did any of these happen?" — multi-select):** The farmer can check any combination (e.g. Plowed + Compost); each option has its own sub-form, and "None of these" clears the others. There are no `*_used` booleans: an option is checked iff its sub-form columns are filled, and CHECK constraints keep each sub-form's columns filled together or all null:
-- Tillage: `tillage_times` (1–3, 3 = "3 or more"), `tillage_tool` (`hand_hoe`/`animal_plow`/`tractor`), `tillage_area` (`coverage_level`).
+**`practices` baseline snapshot ("Did any of these happen?" — multi-select):** The farmer can check any combination (e.g. Plowed + Fertilizer); each option has its own sub-form, and "None of these" clears the others. There are no `*_used` booleans: an option is checked iff its sub-form columns are filled, and CHECK constraints keep each sub-form's columns filled together or all null:
+- Tillage: `tillage_times` (1–3, 3 = "3 or more"), `tillage_area` (`coverage_level`).
 - Fertilizer: `fertilizer_type` (`urea`/`npk`/`other`), `fertilizer_amount_in_kg`; `fertilizer_other` (product name) required when type is `other`.
 - Burning: `burn_material` (`crop_residue`/`weeds_or_brush`/`other`), `burn_material_other` (what it was; required when material is `other`), `burn_area`.
-- Compost/manure: `compost_manure_type`, `compost_manure_amount_in_kg`.
+- Compost/manure is **not** asked in the mulching start flow (it belongs to the Compost & manure practice); `check_ins` still records it.
 
 **Tillage classification:** `practices.tillage_practice` uses the same `tillage_practice` enum as `areas.tillage_practice` (same type, same name) (`conventional`/`reduced`/`no_till`; `native_fallow` is rejected for practices). It is **calculated, not asked**: `no_till` iff no tillage was reported (`tillage_times is null`), enforced by `CHECK ((tillage_times is null) = (tillage_practice = 'no_till'))`. It is kept as an explicit column because it is the claim the farmer signs. When tilling happened, the controller currently stores `conventional`, conservatively (a future submit function may pick `reduced`): partial-area tillage must not be classed more favorably than the evidence supports. Compare against `areas.tillage_practice` to detect baseline changes.
 
-**`mulching_practices` fields:** `material` (`crop_residue`/`straw_or_hay`/`leaves_and_cuttings`/`other`, + `material_other`), `material_state` (`fresh_green`/`dry`), `source` (`this_farm`/`brought_in`, + `source_description` when brought in), `mulch_amount_in_kg` (every mass is stored in kg, like `fertilizer_amount_in_kg` and `compost_manure_amount_in_kg`; the frontend converts tonnes), `coverage` (`all`/`about_half`/`small_part`). Mulch photos are not designed yet (likely the same storage-folder pattern as area photos).
+**`mulching_practices` fields:** `material` (`crop_residue`/`straw_or_hay`/`leaves_and_cuttings`/`other`, + `material_other`), `material_state` (`fresh_green`/`dry`), `source` (`this_farm`/`brought_in`, + `source_description` when brought in), `mulch_amount_in_kg` (every mass is stored in kg, like `fertilizer_amount_in_kg`; the frontend converts tonnes), `coverage` (`all`/`about_half`/`small_part`). Mulch photos are not designed yet (likely the same storage-folder pattern as area photos).
 
 **Frontend flow (gluestack UI), 4 steps:** 1) crop + planted yes/no + `planted_at`; 2) the mulch (+ photos); 3) since your baseline (multi-select with sub-forms, calculated "counts as" tillage banner); 4) review & sign with wallet. Design canvas: https://claude.ai/artifact/CLFRVxxzAUP9cu7knhoGDx
 
-**Known gaps / open decisions:** `tillage_tool = 'tractor'` is ambiguous; `mulch_material`/`material_state` values are guesses from the mockup; no check-in or closure endpoints yet; the backend does not verify `attestationSignature`; `planted_at` is not checked against `started_at` or future dates. After a schema change run `npx supabase db push --remote`, then regenerate types (`npx supabase gen types typescript --project-id ceudjsxuqujxktpeftom --schema public > src/database.types.ts`).
+**Known gaps / open decisions:** `mulch_material`/`material_state` values are guesses from the mockup; no check-in or closure endpoints yet; the backend does not verify `attestationSignature`; `planted_at` is not checked against `started_at` or future dates. After a schema change run `npx supabase db push --remote`, then regenerate types (`npx supabase gen types typescript --project-id ceudjsxuqujxktpeftom --schema public > src/database.types.ts`).
 
 ## Migrations
 

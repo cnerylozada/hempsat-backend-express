@@ -64,6 +64,105 @@ export type Database = {
           },
         ]
       }
+      check_ins: {
+        Row: {
+          attestation_signature: string
+          burn_area: Database["public"]["Enums"]["coverage_level"] | null
+          burn_at: string | null
+          burn_material:
+            | Database["public"]["Enums"]["burn_material_kind"]
+            | null
+          burn_material_other: string | null
+          checked_at: string
+          compost_manure_amount_in_kg: number | null
+          compost_manure_at: string | null
+          compost_manure_type:
+            | Database["public"]["Enums"]["compost_manure_kind"]
+            | null
+          created_at: string
+          fertilizer_amount_in_kg: number | null
+          fertilizer_at: string | null
+          fertilizer_other: string | null
+          fertilizer_type: Database["public"]["Enums"]["fertilizer_kind"] | null
+          id: string
+          planted_at: string | null
+          practice_id: string
+          practice_type: Database["public"]["Enums"]["practice_type"]
+          tillage_area: Database["public"]["Enums"]["coverage_level"] | null
+          tillage_at: string | null
+          tillage_practice: Database["public"]["Enums"]["tillage_practice"]
+          tillage_times: number | null
+        }
+        Insert: {
+          attestation_signature: string
+          burn_area?: Database["public"]["Enums"]["coverage_level"] | null
+          burn_at?: string | null
+          burn_material?:
+            | Database["public"]["Enums"]["burn_material_kind"]
+            | null
+          burn_material_other?: string | null
+          checked_at: string
+          compost_manure_amount_in_kg?: number | null
+          compost_manure_at?: string | null
+          compost_manure_type?:
+            | Database["public"]["Enums"]["compost_manure_kind"]
+            | null
+          created_at?: string
+          fertilizer_amount_in_kg?: number | null
+          fertilizer_at?: string | null
+          fertilizer_other?: string | null
+          fertilizer_type?:
+            | Database["public"]["Enums"]["fertilizer_kind"]
+            | null
+          id?: string
+          planted_at?: string | null
+          practice_id: string
+          practice_type: Database["public"]["Enums"]["practice_type"]
+          tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
+          tillage_at?: string | null
+          tillage_practice: Database["public"]["Enums"]["tillage_practice"]
+          tillage_times?: number | null
+        }
+        Update: {
+          attestation_signature?: string
+          burn_area?: Database["public"]["Enums"]["coverage_level"] | null
+          burn_at?: string | null
+          burn_material?:
+            | Database["public"]["Enums"]["burn_material_kind"]
+            | null
+          burn_material_other?: string | null
+          checked_at?: string
+          compost_manure_amount_in_kg?: number | null
+          compost_manure_at?: string | null
+          compost_manure_type?:
+            | Database["public"]["Enums"]["compost_manure_kind"]
+            | null
+          created_at?: string
+          fertilizer_amount_in_kg?: number | null
+          fertilizer_at?: string | null
+          fertilizer_other?: string | null
+          fertilizer_type?:
+            | Database["public"]["Enums"]["fertilizer_kind"]
+            | null
+          id?: string
+          planted_at?: string | null
+          practice_id?: string
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
+          tillage_at?: string | null
+          tillage_practice?: Database["public"]["Enums"]["tillage_practice"]
+          tillage_times?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_practice_id_practice_type_fkey"
+            columns: ["practice_id", "practice_type"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id", "type"]
+          },
+        ]
+      }
       farms: {
         Row: {
           address: string
@@ -108,6 +207,56 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      mulching_check_ins: {
+        Row: {
+          check_in_id: string
+          id: string
+          material: Database["public"]["Enums"]["mulch_material"] | null
+          material_other: string | null
+          material_state: Database["public"]["Enums"]["material_state"] | null
+          mulch_added_at: string | null
+          mulch_amount_in_kg: number | null
+          mulch_remaining: Database["public"]["Enums"]["mulch_remaining_level"]
+          practice_type: Database["public"]["Enums"]["practice_type"]
+          source: Database["public"]["Enums"]["input_source"] | null
+          source_description: string | null
+        }
+        Insert: {
+          check_in_id: string
+          id?: string
+          material?: Database["public"]["Enums"]["mulch_material"] | null
+          material_other?: string | null
+          material_state?: Database["public"]["Enums"]["material_state"] | null
+          mulch_added_at?: string | null
+          mulch_amount_in_kg?: number | null
+          mulch_remaining: Database["public"]["Enums"]["mulch_remaining_level"]
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          source?: Database["public"]["Enums"]["input_source"] | null
+          source_description?: string | null
+        }
+        Update: {
+          check_in_id?: string
+          id?: string
+          material?: Database["public"]["Enums"]["mulch_material"] | null
+          material_other?: string | null
+          material_state?: Database["public"]["Enums"]["material_state"] | null
+          mulch_added_at?: string | null
+          mulch_amount_in_kg?: number | null
+          mulch_remaining?: Database["public"]["Enums"]["mulch_remaining_level"]
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          source?: Database["public"]["Enums"]["input_source"] | null
+          source_description?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mulching_check_ins_check_in_id_practice_type_fkey"
+            columns: ["check_in_id", "practice_type"]
+            isOneToOne: false
+            referencedRelation: "check_ins"
+            referencedColumns: ["id", "practice_type"]
           },
         ]
       }
@@ -167,10 +316,6 @@ export type Database = {
             | Database["public"]["Enums"]["burn_material_kind"]
             | null
           burn_material_other: string | null
-          compost_manure_amount_in_kg: number | null
-          compost_manure_type:
-            | Database["public"]["Enums"]["compost_manure_kind"]
-            | null
           created_at: string
           crop: string
           fertilizer_amount_in_kg: number | null
@@ -183,7 +328,6 @@ export type Database = {
           tillage_area: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
           tillage_times: number | null
-          tillage_tool: Database["public"]["Enums"]["tillage_tool"] | null
           type: Database["public"]["Enums"]["practice_type"]
           updated_at: string
         }
@@ -195,10 +339,6 @@ export type Database = {
             | Database["public"]["Enums"]["burn_material_kind"]
             | null
           burn_material_other?: string | null
-          compost_manure_amount_in_kg?: number | null
-          compost_manure_type?:
-            | Database["public"]["Enums"]["compost_manure_kind"]
-            | null
           created_at?: string
           crop: string
           fertilizer_amount_in_kg?: number | null
@@ -213,7 +353,6 @@ export type Database = {
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
           tillage_times?: number | null
-          tillage_tool?: Database["public"]["Enums"]["tillage_tool"] | null
           type: Database["public"]["Enums"]["practice_type"]
           updated_at?: string
         }
@@ -225,10 +364,6 @@ export type Database = {
             | Database["public"]["Enums"]["burn_material_kind"]
             | null
           burn_material_other?: string | null
-          compost_manure_amount_in_kg?: number | null
-          compost_manure_type?:
-            | Database["public"]["Enums"]["compost_manure_kind"]
-            | null
           created_at?: string
           crop?: string
           fertilizer_amount_in_kg?: number | null
@@ -243,7 +378,6 @@ export type Database = {
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice?: Database["public"]["Enums"]["tillage_practice"]
           tillage_times?: number | null
-          tillage_tool?: Database["public"]["Enums"]["tillage_tool"] | null
           type?: Database["public"]["Enums"]["practice_type"]
           updated_at?: string
         }
@@ -324,6 +458,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_mulching_check_in: {
+        Args: { p_check_in: Json; p_mulching: Json }
+        Returns: string
+      }
       create_mulching_practice: {
         Args: { p_mulching: Json; p_practice: Json }
         Returns: string
@@ -341,9 +479,9 @@ export type Database = {
         | "straw_or_hay"
         | "leaves_and_cuttings"
         | "other"
+      mulch_remaining_level: "all" | "about_half" | "small_part" | "none"
       practice_type: "mulching" | "organic_amendments" | "cover_crops"
       tillage_practice: "conventional" | "reduced" | "no_till" | "native_fallow"
-      tillage_tool: "hand_hoe" | "animal_plow" | "tractor"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -483,9 +621,9 @@ export const Constants = {
         "leaves_and_cuttings",
         "other",
       ],
+      mulch_remaining_level: ["all", "about_half", "small_part", "none"],
       practice_type: ["mulching", "organic_amendments", "cover_crops"],
       tillage_practice: ["conventional", "reduced", "no_till", "native_fallow"],
-      tillage_tool: ["hand_hoe", "animal_plow", "tractor"],
     },
   },
 } as const

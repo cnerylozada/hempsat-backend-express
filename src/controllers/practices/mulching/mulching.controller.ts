@@ -69,8 +69,7 @@ export const createMulchingPractice = async (
     return;
   }
 
-  const { tillage, fertilizer, burning, compostOrManure, ...form } =
-    result.data;
+  const { tillage, fertilizer, burning, ...form } = result.data;
 
   try {
     const supabase = supabaseClient(req.token!);
@@ -86,7 +85,6 @@ export const createMulchingPractice = async (
           started_at: form.startedAt,
           attestation_signature: form.attestationSignature,
           tillage_times: tillage?.times,
-          tillage_tool: tillage?.tool,
           tillage_area: tillage?.area,
           // conservative: any tillage counts as conventional until reduced tillage can be evidenced
           tillage_practice: tillage ? "conventional" : "no_till",
@@ -96,8 +94,6 @@ export const createMulchingPractice = async (
           burn_material: burning?.material,
           burn_material_other: burning?.other,
           burn_area: burning?.area,
-          compost_manure_type: compostOrManure?.type,
-          compost_manure_amount_in_kg: compostOrManure?.amountInKg,
         },
         p_mulching: {
           material: form.material,
