@@ -74,11 +74,6 @@ export type Database = {
             | null
           burn_material_other: string | null
           checked_at: string
-          compost_manure_amount_in_kg: number | null
-          compost_manure_at: string | null
-          compost_manure_type:
-            | Database["public"]["Enums"]["compost_manure_kind"]
-            | null
           created_at: string
           fertilizer_amount_in_kg: number | null
           fertilizer_at: string | null
@@ -102,11 +97,6 @@ export type Database = {
             | null
           burn_material_other?: string | null
           checked_at: string
-          compost_manure_amount_in_kg?: number | null
-          compost_manure_at?: string | null
-          compost_manure_type?:
-            | Database["public"]["Enums"]["compost_manure_kind"]
-            | null
           created_at?: string
           fertilizer_amount_in_kg?: number | null
           fertilizer_at?: string | null
@@ -132,11 +122,6 @@ export type Database = {
             | null
           burn_material_other?: string | null
           checked_at?: string
-          compost_manure_amount_in_kg?: number | null
-          compost_manure_at?: string | null
-          compost_manure_type?:
-            | Database["public"]["Enums"]["compost_manure_kind"]
-            | null
           created_at?: string
           fertilizer_amount_in_kg?: number | null
           fertilizer_at?: string | null
@@ -469,7 +454,6 @@ export type Database = {
     }
     Enums: {
       burn_material_kind: "crop_residue" | "weeds_or_brush" | "other"
-      compost_manure_kind: "compost" | "manure"
       coverage_level: "all" | "about_half" | "small_part"
       fertilizer_kind: "urea" | "npk" | "other"
       input_source: "this_farm" | "brought_in"
@@ -610,7 +594,6 @@ export const Constants = {
   public: {
     Enums: {
       burn_material_kind: ["crop_residue", "weeds_or_brush", "other"],
-      compost_manure_kind: ["compost", "manure"],
       coverage_level: ["all", "about_half", "small_part"],
       fertilizer_kind: ["urea", "npk", "other"],
       input_source: ["this_farm", "brought_in"],

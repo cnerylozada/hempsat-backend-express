@@ -57,6 +57,11 @@ All routes are prefixed with `API_PREFIX` (`/api/v1`) defined in `src/constants.
 | GET | `/practices/:areaId/mulching/:practiceId` | Yes | Mulching practice detail, only what the Practice panel shows: `id`, `type`, `crop`, `started_at`, `finished_at`, `tillage_practice` + `details` (`material`, `material_other`, `mulch_amount_in_kg`, `coverage`) + `photoList: string[]` (signed URLs from `practices_photos/{userId}/{practiceId}`); 404 if the practice isn't mulching. The frontend picks the endpoint from the card's `type`; each future type gets its own GET next to its POST |
 | POST | `/practices/:areaId/mulching` | Yes | Start a mulching practice — multipart/form-data: `photoList` (1–10) + step fields (`crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage`, `attestationSignature`; optional: `plantedAt` (omitted = not planted yet), `materialOther`, `sourceDescription`, JSON sub-forms `tillage`/`fertilizer`/`burning`). Inserts `practices` + `mulching_practices` atomically via the `create_mulching_practice` DB function; 409 if the area already has an active practice |
 
+### Check-ins — `src/routes/check-ins.ts`
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Check-ins section of the mulching Practice panel, newest first, the same slots for every practice type: `id`, `checked_at`, `added` (`null` = "No mulch added", else `amount_in_kg`, `material`, `material_other`), `mulch_remaining` (mulching: `all`/`about_half`/`small_part`/`none`). Other types keep `id`, `checked_at`, `added` and return their own status column under its column name. Not paginated, so the app numbers them ("Check-in N" = length − index). Empty list if the practice isn't a mulching practice of that area. Each future type gets its own GET next to this one (`src/controllers/check-ins/<type>/`) |
+
 ### Health — `src/routes/health.ts`
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
@@ -121,8 +126,8 @@ Sub-practices are not columns or tables of their own: they come from the shared 
 | `areas` | Registered land baseline (tillage, crop, months under practice, photos) | Implemented |
 | `practices` | Shared parent: the **baseline / "day zero"** of a practice on an area | Implemented |
 | `mulching_practices` | Child of `practices` with mulching-specific day-zero data | Implemented |
-| `check_ins` | **Monitoring** parent: shared "Since your last check-in" answers (tillage, fertilizer, burning, compost/manure, each with its `_at` date) + `planted_at` + signature; many per practice | Table implemented (no endpoints yet) |
-| `mulching_check_ins` | Child of `check_ins` (`check_in_id` unique, composite FK `(check_in_id, practice_type)`): `mulch_remaining` (`all`/`about_half`/`small_part`/`none`) + optional "added mulch" sub-form (`mulch_added_at`, `material`, `material_state`, `source`, `mulch_amount_in_kg`, filled together); inserted with `check_ins` by the `create_mulching_check_in` DB function | Migration written, not pushed |
+| `check_ins` | **Monitoring** parent: shared "Since your last check-in" answers (tillage, fertilizer, burning, each with its `_at` date) + `planted_at` + signature; many per practice | Table implemented (no endpoints yet) |
+| `mulching_check_ins` | Child of `check_ins` (`check_in_id` unique, composite FK `(check_in_id, practice_type)`): `mulch_remaining` (`all`/`about_half`/`small_part`/`none`) + optional "added mulch" sub-form (`mulch_added_at`, `material`, `material_state`, `source`, `mulch_amount_in_kg`, filled together); inserted with `check_ins` by the `create_mulching_check_in` DB function | Table applied; function fix pending push (no POST endpoint yet) |
 | `organic_amendments_check_ins`, `cover_crops_check_ins` | Other children of `check_ins` | Future |
 | `practice_closures` | **End** of a practice | Future |
 | `organic_amendments_practices`, `cover_crops_practices` | Other children of `practices` (`practice_type` enum already lists them) | Future |
@@ -134,6 +139,7 @@ Sub-practices are not columns or tables of their own: they come from the shared 
 - **Naming:** a column that holds the same thing (same type and meaning) has the same name in every table — `crop`, `tillage_practice`, `attestation_signature`, `boundaries`; add a prefix only when needed to disambiguate (`tillage_area` vs `burn_area`). Request fields are the camelCase of the column (`crop`, `tillagePractice`, `attestationSignature`).
 - `crop` (areas and practices) is a `text` column validated by the shared `cropSchema` in `src/controllers/utils.ts` (the frontend renders it as a select).
 - Practice photos live in the private `practices_photos` bucket (`{userId}/{practiceId}/…`); nothing is stored in the table. A practice has exactly one row in its type's child table (`practice_id` is unique there).
+- **Response keys:** a response key that is a single column keeps the column's name (`mulch_remaining`, not `coverage`); only grouped fields (`added`, `details`) get a key of their own.
 - **Optional request fields:** the frontend appends an optional field only when the farmer filled it — never `""`, `null` or `undefined` (FormData would send the text). Schemas use `.optional()`; the controller passes the value straight through, and a missing key becomes `NULL` in the DB function (`jsonb_populate_record`).
 - Date columns use the `_at` suffix (`planted_at`, `started_at`, `finished_at`) and are `timestamptz`, same as `created_at`; requests send ISO datetimes (`2026-10-08T16:07:00.000Z`) and the frontend renders the day in the viewer's timezone.
 
@@ -141,7 +147,7 @@ Sub-practices are not columns or tables of their own: they come from the shared 
 - Tillage: `tillage_times` (1–3, 3 = "3 or more"), `tillage_area` (`coverage_level`).
 - Fertilizer: `fertilizer_type` (`urea`/`npk`/`other`), `fertilizer_amount_in_kg`; `fertilizer_other` (product name) required when type is `other`.
 - Burning: `burn_material` (`crop_residue`/`weeds_or_brush`/`other`), `burn_material_other` (what it was; required when material is `other`), `burn_area`.
-- Compost/manure is **not** asked in the mulching start flow (it belongs to the Compost & manure practice); `check_ins` still records it.
+- Compost/manure is **not** asked in the mulching start flow nor in `check_ins`; it belongs to the Compost & manure practice's own start and check-in forms.
 
 **Tillage classification:** `practices.tillage_practice` uses the same `tillage_practice` enum as `areas.tillage_practice` (same type, same name) (`conventional`/`reduced`/`no_till`; `native_fallow` is rejected for practices). It is **calculated, not asked**: `no_till` iff no tillage was reported (`tillage_times is null`), enforced by `CHECK ((tillage_times is null) = (tillage_practice = 'no_till'))`. It is kept as an explicit column because it is the claim the farmer signs. When tilling happened, the controller currently stores `conventional`, conservatively (a future submit function may pick `reduced`): partial-area tillage must not be classed more favorably than the evidence supports. Compare against `areas.tillage_practice` to detect baseline changes.
 
