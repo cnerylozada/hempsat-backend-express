@@ -83,7 +83,6 @@ export const createMulchingPractice = async (
           crop: form.crop,
           planted_at: form.plantedAt,
           started_at: form.startedAt,
-          attestation_signature: form.attestationSignature,
           tillage_times: tillage?.times,
           tillage_area: tillage?.area,
           // conservative: any tillage counts as conventional until reduced tillage can be evidenced

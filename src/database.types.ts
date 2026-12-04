@@ -16,42 +16,71 @@ export type Database = {
     Tables: {
       areas: {
         Row: {
-          attestation_signature: string
+          added_amendments: boolean
           boundaries: Json | null
           created_at: string
           crop: string
           description: string
           farm_id: string
+          fertilizer_other: string | null
+          fertilizer_type: Database["public"]["Enums"]["fertilizer_kind"] | null
+          fertilizer_yearly_amount_in_kg: number | null
+          grew_cover_crops: boolean
           id: string
+          irrigated: boolean
           months_under_practice: number
           name: string
+          residue_management: Database["public"]["Enums"]["residue_management"]
+          tillage_area: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
+          tillage_times: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          attestation_signature: string
+          added_amendments: boolean
           boundaries?: Json | null
           created_at?: string
           crop: string
           description: string
           farm_id: string
+          fertilizer_other?: string | null
+          fertilizer_type?:
+            | Database["public"]["Enums"]["fertilizer_kind"]
+            | null
+          fertilizer_yearly_amount_in_kg?: number | null
+          grew_cover_crops: boolean
           id?: string
+          irrigated: boolean
           months_under_practice: number
           name: string
+          residue_management: Database["public"]["Enums"]["residue_management"]
+          tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
+          tillage_times?: number | null
           updated_at?: string
         }
         Update: {
-          attestation_signature?: string
+          added_amendments?: boolean
           boundaries?: Json | null
           created_at?: string
           crop?: string
           description?: string
           farm_id?: string
+          fertilizer_other?: string | null
+          fertilizer_type?:
+            | Database["public"]["Enums"]["fertilizer_kind"]
+            | null
+          fertilizer_yearly_amount_in_kg?: number | null
+          grew_cover_crops?: boolean
           id?: string
+          irrigated?: boolean
           months_under_practice?: number
           name?: string
+          residue_management?: Database["public"]["Enums"]["residue_management"]
+          tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice?: Database["public"]["Enums"]["tillage_practice"]
+          tillage_times?: number | null
           updated_at?: string
         }
         Relationships: [
@@ -66,7 +95,6 @@ export type Database = {
       }
       check_ins: {
         Row: {
-          attestation_signature: string
           burn_area: Database["public"]["Enums"]["coverage_level"] | null
           burn_at: string | null
           burn_material:
@@ -88,8 +116,8 @@ export type Database = {
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
           tillage_times: number | null
         }
+        ComputedFields: never
         Insert: {
-          attestation_signature: string
           burn_area?: Database["public"]["Enums"]["coverage_level"] | null
           burn_at?: string | null
           burn_material?:
@@ -114,7 +142,6 @@ export type Database = {
           tillage_times?: number | null
         }
         Update: {
-          attestation_signature?: string
           burn_area?: Database["public"]["Enums"]["coverage_level"] | null
           burn_at?: string | null
           burn_material?:
@@ -161,6 +188,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           area?: string | null
@@ -209,6 +237,7 @@ export type Database = {
           source: Database["public"]["Enums"]["input_source"] | null
           source_description: string | null
         }
+        ComputedFields: never
         Insert: {
           check_in_id: string
           id?: string
@@ -258,6 +287,7 @@ export type Database = {
           source: Database["public"]["Enums"]["input_source"]
           source_description: string | null
         }
+        ComputedFields: never
         Insert: {
           coverage: Database["public"]["Enums"]["coverage_level"]
           id?: string
@@ -295,7 +325,6 @@ export type Database = {
       practices: {
         Row: {
           area_id: string
-          attestation_signature: string
           burn_area: Database["public"]["Enums"]["coverage_level"] | null
           burn_material:
             | Database["public"]["Enums"]["burn_material_kind"]
@@ -316,9 +345,9 @@ export type Database = {
           type: Database["public"]["Enums"]["practice_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           area_id: string
-          attestation_signature: string
           burn_area?: Database["public"]["Enums"]["coverage_level"] | null
           burn_material?:
             | Database["public"]["Enums"]["burn_material_kind"]
@@ -343,7 +372,6 @@ export type Database = {
         }
         Update: {
           area_id?: string
-          attestation_signature?: string
           burn_area?: Database["public"]["Enums"]["coverage_level"] | null
           burn_material?:
             | Database["public"]["Enums"]["burn_material_kind"]
@@ -383,6 +411,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -416,6 +445,7 @@ export type Database = {
           national_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -465,6 +495,7 @@ export type Database = {
         | "other"
       mulch_remaining_level: "all" | "about_half" | "small_part" | "none"
       practice_type: "mulching" | "organic_amendments" | "cover_crops"
+      residue_management: "burned" | "removed" | "left_on_soil" | "plowed_in"
       tillage_practice: "conventional" | "reduced" | "no_till" | "native_fallow"
     }
     CompositeTypes: {
@@ -606,6 +637,7 @@ export const Constants = {
       ],
       mulch_remaining_level: ["all", "about_half", "small_part", "none"],
       practice_type: ["mulching", "organic_amendments", "cover_crops"],
+      residue_management: ["burned", "removed", "left_on_soil", "plowed_in"],
       tillage_practice: ["conventional", "reduced", "no_till", "native_fallow"],
     },
   },

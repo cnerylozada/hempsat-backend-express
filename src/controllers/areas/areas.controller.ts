@@ -15,7 +15,7 @@ export const getAreaListByFarmId = async (
 
     const { data: areas, error } = await supabaseClient(req.token!)
       .from("areas")
-      .select("*")
+      .select("id, name, description, boundaries, created_at")
       .eq("farm_id", farmId)
       .order("created_at", { ascending: false });
 
@@ -86,10 +86,17 @@ export const addNewAreaInFarm = async (
     name,
     boundaries,
     description,
-    tillagePractice,
+    tillageTimes,
+    tillageArea,
     crop,
-    attestationSignature,
     monthsUnderPractice,
+    residueManagement,
+    fertilizerType,
+    fertilizerOther,
+    fertilizerYearlyAmountInKg,
+    addedAmendments,
+    grewCoverCrops,
+    irrigated,
   } = result.data;
   const files = req.files as Express.Multer.File[] | undefined;
   if (!files?.length) {
@@ -123,10 +130,19 @@ export const addNewAreaInFarm = async (
         boundaries,
         description,
         farm_id: farmId,
-        tillage_practice: tillagePractice,
+        tillage_times: tillageTimes, // 0 = none
+        tillage_area: tillageArea,
+        // calculated like practices: any tillage counts as conventional
+        tillage_practice: tillageTimes > 0 ? "conventional" : "no_till",
         crop,
-        attestation_signature: attestationSignature,
         months_under_practice: monthsUnderPractice,
+        residue_management: residueManagement,
+        fertilizer_type: fertilizerType,
+        fertilizer_other: fertilizerOther,
+        fertilizer_yearly_amount_in_kg: fertilizerYearlyAmountInKg,
+        added_amendments: addedAmendments,
+        grew_cover_crops: grewCoverCrops,
+        irrigated,
       });
 
     if (insertError) {
