@@ -41,6 +41,8 @@ All routes are prefixed with `/api/v1`. Auth = JWT from `/auth/sign-in` (`sub` =
 | GET | `/practices/:areaId` | Yes | Practices of an area, newest `started_at` first (card fields) |
 | GET | `/practices/:areaId/mulching/:practiceId` | Yes | Mulching practice detail: card fields + `details` (`material`, `material_other`, `mulch_amount_in_kg`, `coverage`) + `photoList`; 404 if not mulching. Each future type gets its own GET next to its POST |
 | POST | `/practices/:areaId/mulching` | Yes | Start mulching. multipart: `photoList` (1–10) + `crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage`; optional `plantedAt`, `materialOther`, `sourceDescription`, JSON sub-forms `tillage`/`fertilizer`/`burning`. Atomic via `create_mulching_practice`; 409 if the area has an active practice |
+| GET | `/practices/:areaId/organic-amendments/:practiceId` | Yes | Compost & manure detail: card fields + `details` (`amendment_type`, `amendment_other`, `manure_animal`, `manure_animal_other`, `moisture`, `source`, `source_description`, `amendment_amount_in_kg`, `coverage`) + `photoList`; 404 if not compost & manure |
+| POST | `/practices/:areaId/organic-amendments` | Yes | Start compost & manure. multipart: `photoList` (1–10) + `crop`, `startedAt` (date applied), `amendmentType` (`compost`/`manure`/`other`), `moisture` (`wet`/`dry`), `source`, `amendmentAmountInKg`, `coverage`; `amendmentOther` iff other, `manureAnimal` (`cattle`/`poultry`/`pigs`/`sheep_or_goats`/`other`) iff manure, `manureAnimalOther` iff animal other, `sourceDescription` iff brought in; optional `plantedAt`, JSON sub-forms `tillage`/`fertilizer`/`burning`. Atomic via `create_organic_amendments_practice`; 409 if the area has an active practice |
 | GET | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Check-ins, newest first: `id`, `checked_at`, `added` (`null` = no mulch added), `mulch_remaining` (`null` = none left). Not paginated; the app numbers them. Empty list if not a mulching practice of that area |
 | POST | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Add check-in. multipart: `photoList` (1–10) + `checkedAt`; optional `mulchRemaining` (omit = none left), `plantedAt`, added mulch as flat fields (`mulchAddedAt`, `material`, `materialOther`, `materialState`, `source`, `sourceDescription`, `mulchAmountInKg`: all or none), JSON sub-forms `tillage`/`fertilizer`/`burning` (+ `at`). Atomic via `create_mulching_check_in`; 404 / 409 (finished) / 400 (bad dates, second planting) |
 | GET | `/health` | No | Health check |
@@ -54,7 +56,7 @@ HempSat helps farmers earn carbon credits for regenerative practices. Every stor
 | Main practice (farmer label → `practice_type`) | Sub-practices it registers | Status |
 |---|---|---|
 | Mulch & keep crop residue → `mulching` | mulching; stop burning crop residue | Start + check-ins implemented |
-| Compost & manure → `organic_amendments` | compost/manure; cut synthetic nitrogen | Future |
+| Compost & manure → `organic_amendments` | compost/manure; cut synthetic nitrogen | Start implemented; check-ins future |
 | Cover crops & beans → `cover_crops` | cover crops; legumes fixing nitrogen; intercropping | Future |
 | Every practice (shared snapshot and check-in step 2) | no-till / reduced tillage; stop burning; cut synthetic nitrogen | Snapshot implemented |
 
@@ -80,7 +82,8 @@ Only cropland is registered: and grazing land, flooded rice paddies and recently
 | `mulching_practices` | Mulching-specific day-zero data | Implemented |
 | `check_ins` | Monitoring parent: "Since your last check-in" answers + `planted_at`; many per practice | Implemented (mulching) |
 | `mulching_check_ins` | `mulch_remaining` (null = none left) + optional "added mulch" sub-form | Implemented |
-| `organic_amendments_*`, `cover_crops_*` | Other children of `practices` / `check_ins` | Future |
+| `organic_amendments_practices` | Compost & manure day zero: type, animal, moisture, source, kg, coverage | Implemented |
+| `organic_amendments_check_ins`, `cover_crops_*` | Other children of `practices` / `check_ins` | Future |
 | `practice_closures` | End of a practice | Future |
 
 ### Practice snapshot ("Did any of these happen?")

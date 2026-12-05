@@ -322,6 +322,66 @@ export type Database = {
           },
         ]
       }
+      organic_amendments_practices: {
+        Row: {
+          amendment_amount_in_kg: number
+          amendment_other: string | null
+          amendment_type: Database["public"]["Enums"]["amendment_kind"]
+          coverage: Database["public"]["Enums"]["coverage_level"]
+          id: string
+          manure_animal:
+            | Database["public"]["Enums"]["manure_animal_kind"]
+            | null
+          manure_animal_other: string | null
+          moisture: Database["public"]["Enums"]["moisture_level"]
+          practice_id: string
+          practice_type: Database["public"]["Enums"]["practice_type"]
+          source: Database["public"]["Enums"]["input_source"]
+          source_description: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amendment_amount_in_kg: number
+          amendment_other?: string | null
+          amendment_type: Database["public"]["Enums"]["amendment_kind"]
+          coverage: Database["public"]["Enums"]["coverage_level"]
+          id?: string
+          manure_animal?:
+            | Database["public"]["Enums"]["manure_animal_kind"]
+            | null
+          manure_animal_other?: string | null
+          moisture: Database["public"]["Enums"]["moisture_level"]
+          practice_id: string
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          source: Database["public"]["Enums"]["input_source"]
+          source_description?: string | null
+        }
+        Update: {
+          amendment_amount_in_kg?: number
+          amendment_other?: string | null
+          amendment_type?: Database["public"]["Enums"]["amendment_kind"]
+          coverage?: Database["public"]["Enums"]["coverage_level"]
+          id?: string
+          manure_animal?:
+            | Database["public"]["Enums"]["manure_animal_kind"]
+            | null
+          manure_animal_other?: string | null
+          moisture?: Database["public"]["Enums"]["moisture_level"]
+          practice_id?: string
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          source?: Database["public"]["Enums"]["input_source"]
+          source_description?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organic_amendments_practices_practice_id_practice_type_fkey"
+            columns: ["practice_id", "practice_type"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id", "type"]
+          },
+        ]
+      }
       practices: {
         Row: {
           area_id: string
@@ -481,13 +541,25 @@ export type Database = {
         Args: { p_mulching: Json; p_practice: Json }
         Returns: string
       }
+      create_organic_amendments_practice: {
+        Args: { p_amendment: Json; p_practice: Json }
+        Returns: string
+      }
     }
     Enums: {
+      amendment_kind: "compost" | "manure" | "other"
       burn_material_kind: "crop_residue" | "weeds_or_brush" | "other"
       coverage_level: "all" | "about_half" | "small_part"
       fertilizer_kind: "urea" | "npk" | "other"
       input_source: "this_farm" | "brought_in"
+      manure_animal_kind:
+        | "cattle"
+        | "poultry"
+        | "pigs"
+        | "sheep_or_goats"
+        | "other"
       material_state: "fresh_green" | "dry"
+      moisture_level: "wet" | "dry"
       mulch_material:
         | "crop_residue"
         | "straw_or_hay"
@@ -623,11 +695,20 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      amendment_kind: ["compost", "manure", "other"],
       burn_material_kind: ["crop_residue", "weeds_or_brush", "other"],
       coverage_level: ["all", "about_half", "small_part"],
       fertilizer_kind: ["urea", "npk", "other"],
       input_source: ["this_farm", "brought_in"],
+      manure_animal_kind: [
+        "cattle",
+        "poultry",
+        "pigs",
+        "sheep_or_goats",
+        "other",
+      ],
       material_state: ["fresh_green", "dry"],
+      moisture_level: ["wet", "dry"],
       mulch_material: [
         "crop_residue",
         "straw_or_hay",
