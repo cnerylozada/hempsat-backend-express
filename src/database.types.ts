@@ -322,6 +322,69 @@ export type Database = {
           },
         ]
       }
+      organic_amendments_check_ins: {
+        Row: {
+          amendment_added_at: string | null
+          amendment_amount_in_kg: number | null
+          amendment_other: string | null
+          amendment_type: Database["public"]["Enums"]["amendment_kind"] | null
+          check_in_id: string
+          coverage: Database["public"]["Enums"]["coverage_level"] | null
+          id: string
+          manure_animal:
+            | Database["public"]["Enums"]["manure_animal_kind"]
+            | null
+          manure_animal_other: string | null
+          moisture: Database["public"]["Enums"]["moisture_level"] | null
+          practice_type: Database["public"]["Enums"]["practice_type"]
+          source: Database["public"]["Enums"]["input_source"] | null
+          source_description: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amendment_added_at?: string | null
+          amendment_amount_in_kg?: number | null
+          amendment_other?: string | null
+          amendment_type?: Database["public"]["Enums"]["amendment_kind"] | null
+          check_in_id: string
+          coverage?: Database["public"]["Enums"]["coverage_level"] | null
+          id?: string
+          manure_animal?:
+            | Database["public"]["Enums"]["manure_animal_kind"]
+            | null
+          manure_animal_other?: string | null
+          moisture?: Database["public"]["Enums"]["moisture_level"] | null
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          source?: Database["public"]["Enums"]["input_source"] | null
+          source_description?: string | null
+        }
+        Update: {
+          amendment_added_at?: string | null
+          amendment_amount_in_kg?: number | null
+          amendment_other?: string | null
+          amendment_type?: Database["public"]["Enums"]["amendment_kind"] | null
+          check_in_id?: string
+          coverage?: Database["public"]["Enums"]["coverage_level"] | null
+          id?: string
+          manure_animal?:
+            | Database["public"]["Enums"]["manure_animal_kind"]
+            | null
+          manure_animal_other?: string | null
+          moisture?: Database["public"]["Enums"]["moisture_level"] | null
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          source?: Database["public"]["Enums"]["input_source"] | null
+          source_description?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organic_amendments_check_ins_check_in_id_practice_type_fkey"
+            columns: ["check_in_id", "practice_type"]
+            isOneToOne: false
+            referencedRelation: "check_ins"
+            referencedColumns: ["id", "practice_type"]
+          },
+        ]
+      }
       organic_amendments_practices: {
         Row: {
           amendment_amount_in_kg: number
@@ -539,6 +602,10 @@ export type Database = {
       }
       create_mulching_practice: {
         Args: { p_mulching: Json; p_practice: Json }
+        Returns: string
+      }
+      create_organic_amendments_check_in: {
+        Args: { p_amendment: Json; p_check_in: Json }
         Returns: string
       }
       create_organic_amendments_practice: {

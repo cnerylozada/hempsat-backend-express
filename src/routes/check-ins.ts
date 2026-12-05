@@ -3,6 +3,10 @@ import {
   createMulchingCheckIn,
   getMulchingCheckInListByPracticeId,
 } from "../controllers/check-ins/mulching/mulching.controller";
+import {
+  createOrganicAmendmentsCheckIn,
+  getOrganicAmendmentsCheckInListByPracticeId,
+} from "../controllers/check-ins/organic-amendments/organic-amendments.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { photosUpload } from "../libs/multer";
 
@@ -19,6 +23,19 @@ router.post(
   authMiddleware,
   photosUpload,
   createMulchingCheckIn,
+);
+
+router.get(
+  "/practices/:areaId/organic-amendments/:practiceId/check-ins",
+  authMiddleware,
+  getOrganicAmendmentsCheckInListByPracticeId,
+);
+
+router.post(
+  "/practices/:areaId/organic-amendments/:practiceId/check-ins",
+  authMiddleware,
+  photosUpload,
+  createOrganicAmendmentsCheckIn,
 );
 
 export default router;
