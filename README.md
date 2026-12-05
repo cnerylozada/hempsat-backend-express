@@ -41,8 +41,8 @@ All routes are prefixed with `/api/v1`. Auth = JWT from `/auth/sign-in` (`sub` =
 | GET | `/practices/:areaId` | Yes | Practices of an area, newest `started_at` first (card fields) |
 | GET | `/practices/:areaId/mulching/:practiceId` | Yes | Mulching practice detail: card fields + `details` (`material`, `material_other`, `mulch_amount_in_kg`, `coverage`) + `photoList`; 404 if not mulching. Each future type gets its own GET next to its POST |
 | POST | `/practices/:areaId/mulching` | Yes | Start mulching. multipart: `photoList` (1–10) + `crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage`; optional `plantedAt`, `materialOther`, `sourceDescription`, JSON sub-forms `tillage`/`fertilizer`/`burning`. Atomic via `create_mulching_practice`; 409 if the area has an active practice |
-| GET | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Check-ins, newest first: `id`, `checked_at`, `added` (`null` = no mulch added), `mulch_remaining`. Not paginated; the app numbers them. Empty list if not a mulching practice of that area |
-| POST | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Add check-in. multipart: `photoList` (1–10) + `checkedAt`, `mulchRemaining`; optional `plantedAt`, JSON sub-forms `added`, `tillage`/`fertilizer`/`burning` (+ `at`). Atomic via `create_mulching_check_in`; 404 / 409 (finished) / 400 (bad dates, second planting) |
+| GET | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Check-ins, newest first: `id`, `checked_at`, `added` (`null` = no mulch added), `mulch_remaining` (`null` = none left). Not paginated; the app numbers them. Empty list if not a mulching practice of that area |
+| POST | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Add check-in. multipart: `photoList` (1–10) + `checkedAt`; optional `mulchRemaining` (omit = none left), `plantedAt`, added mulch as flat fields (`mulchAddedAt`, `material`, `materialOther`, `materialState`, `source`, `sourceDescription`, `mulchAmountInKg`: all or none), JSON sub-forms `tillage`/`fertilizer`/`burning` (+ `at`). Atomic via `create_mulching_check_in`; 404 / 409 (finished) / 400 (bad dates, second planting) |
 | GET | `/health` | No | Health check |
 
 ## Business model
@@ -79,7 +79,7 @@ Only cropland is registered: and grazing land, flooded rice paddies and recently
 | `practices` | Shared parent: the baseline / "day zero" of a practice | Implemented |
 | `mulching_practices` | Mulching-specific day-zero data | Implemented |
 | `check_ins` | Monitoring parent: "Since your last check-in" answers + `planted_at`; many per practice | Implemented (mulching) |
-| `mulching_check_ins` | `mulch_remaining` + optional "added mulch" sub-form | Implemented |
+| `mulching_check_ins` | `mulch_remaining` (null = none left) + optional "added mulch" sub-form | Implemented |
 | `organic_amendments_*`, `cover_crops_*` | Other children of `practices` / `check_ins` | Future |
 | `practice_closures` | End of a practice | Future |
 

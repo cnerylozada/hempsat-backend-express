@@ -29,8 +29,8 @@ export const withFertilizerRules = <
 >(
   schema: T,
 ) =>
-  schema.refine((f) => f.type !== "other" || f.other, {
-    message: "Product name is required when the fertilizer is other",
+  schema.refine((f) => (f.type === "other") === (f.other !== undefined), {
+    message: "Product name (other) is required when the fertilizer is other, and only then",
     path: ["other"],
   });
 export const fertilizerSchema = withFertilizerRules(z.object(fertilizerFields));
@@ -45,8 +45,8 @@ export const withBurningRules = <
 >(
   schema: T,
 ) =>
-  schema.refine((b) => b.material !== "other" || b.other, {
-    message: "Say what was burned when the material is other",
+  schema.refine((b) => (b.material === "other") === (b.other !== undefined), {
+    message: "Say what was burned (other) when the material is other, and only then",
     path: ["other"],
   });
 export const burningSchema = withBurningRules(z.object(burningFields));

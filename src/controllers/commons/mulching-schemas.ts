@@ -26,11 +26,11 @@ export const withMulchInputRules = <
   schema: T,
 ) =>
   schema
-    .refine((m) => m.material !== "other" || m.materialOther, {
-      message: "Describe the material when it is other",
+    .refine((m) => (m.material === "other") === (m.materialOther !== undefined), {
+      message: "materialOther is required when the material is other, and only then",
       path: ["materialOther"],
     })
-    .refine((m) => m.source !== "brought_in" || m.sourceDescription, {
-      message: "Say where the mulch was brought from",
+    .refine((m) => (m.source === "brought_in") === (m.sourceDescription !== undefined), {
+      message: "sourceDescription is required when the mulch was brought in, and only then",
       path: ["sourceDescription"],
     });

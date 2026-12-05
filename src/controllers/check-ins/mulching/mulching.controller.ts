@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { supabaseClient } from "../../../libs/supabase";
 import { uploadFilesToFolder } from "../../../libs/storage";
@@ -5,11 +6,8 @@ import { createMulchingCheckInSchema } from "./schemas";
 
 const CHECK_INS_PHOTOS_BUCKET = "check_ins_photos";
 
-// Check-ins section of the Practice panel. Every practice type answers with the same slots
-// ({ id, checked_at, added, <one status key> }); only the content of `added` / the status key is its own.
-// A key that is a single column keeps the column's name (`mulch_remaining`); grouped fields (`added`) get a key of their own.
-// Newest first, not paginated: the app numbers them ("Check-in N" = list.length - index).
-// added = null means "No mulch added".
+// Check-ins timeline of the Practice panel: { id, checked_at, added, mulch_remaining }, newest first, not
+// paginated ("Check-in N" = list.length - index). added = null: "No mulch added"; mulch_remaining = null: none left.
 export const getMulchingCheckInListByPracticeId = async (
   req: Request,
   res: Response,
@@ -53,7 +51,7 @@ export const getMulchingCheckInListByPracticeId = async (
                 material: mulching.material,
                 material_other: mulching.material_other,
               },
-        mulch_remaining: mulching.mulch_remaining, // all | about_half | small_part | none
+        mulch_remaining: mulching.mulch_remaining, // all | about_half | small_part | null (none left)
       }));
 
     res.json(checkIns);
@@ -64,8 +62,8 @@ export const getMulchingCheckInListByPracticeId = async (
   }
 };
 
-// A check-in is the sub-flow after the practice's day zero: `check_ins` (shared answers) + `mulching_check_ins`
-// are inserted atomically by the DB function, then the photos go to check_ins_photos/{userId}/{checkInId}/.
+// Photos are uploaded first to check_ins_photos/{userId}/{checkInId}/, then `check_ins` + `mulching_check_ins`
+// are inserted atomically by the DB function.
 export const createMulchingCheckIn = async (
   req: Request,
   res: Response,
@@ -83,11 +81,11 @@ export const createMulchingCheckIn = async (
 
   const files = req.files as Express.Multer.File[] | undefined;
   if (!files?.length) {
-    res.status(400).json({ error: "At least 1 image is required" });
+    res.status(400).json({ error: "At least 1 image is required in the \"photoList\" field" });
     return;
   }
 
-  const { added, tillage, fertilizer, burning, ...form } = result.data;
+  const { tillage, fertilizer, burning, ...form } = result.data;
 
   try {
     const supabase = supabaseClient(req.token!);
@@ -101,14 +99,30 @@ export const createMulchingCheckIn = async (
       .maybeSingle();
 
     if (!practice) {
-      res.status(404).json({ error: "Practice not found" });
+      res.status(404).json({ error: "Mulching practice not found in this area" });
       return;
     }
 
-    const { data: checkInId, error: insertError } = await supabase.rpc(
+    // upload first, so a check-in never exists without its photos; if the insert
+    // fails afterwards, the photos are left in a folder no check-in points to
+    const checkInId = randomUUID();
+
+    const photosUploaded = await uploadFilesToFolder(
+      supabase,
+      CHECK_INS_PHOTOS_BUCKET,
+      `${req.userId}/${checkInId}`,
+      files,
+    );
+    if (!photosUploaded) {
+      res.status(500).json({ error: "Failed to upload check-in photos" });
+      return;
+    }
+
+    const { error: insertError } = await supabase.rpc(
       "create_mulching_check_in",
       {
         p_check_in: {
+          id: checkInId,
           practice_id: practiceId,
           checked_at: form.checkedAt,
           planted_at: form.plantedAt,
@@ -128,13 +142,13 @@ export const createMulchingCheckIn = async (
         },
         p_mulching: {
           mulch_remaining: form.mulchRemaining,
-          mulch_added_at: added?.addedAt,
-          material: added?.material,
-          material_other: added?.materialOther,
-          material_state: added?.materialState,
-          source: added?.source,
-          source_description: added?.sourceDescription,
-          mulch_amount_in_kg: added?.mulchAmountInKg,
+          mulch_added_at: form.mulchAddedAt,
+          material: form.material,
+          material_other: form.materialOther,
+          material_state: form.materialState,
+          source: form.source,
+          source_description: form.sourceDescription,
+          mulch_amount_in_kg: form.mulchAmountInKg,
         },
       },
     );
@@ -151,17 +165,6 @@ export const createMulchingCheckIn = async (
         return;
       }
       res.status(500).json({ error: "Failed to save the check-in" });
-      return;
-    }
-
-    const photosUploaded = await uploadFilesToFolder(
-      supabase,
-      CHECK_INS_PHOTOS_BUCKET,
-      `${req.userId}/${checkInId}`,
-      files,
-    );
-    if (!photosUploaded) {
-      res.status(500).json({ error: "Failed to upload check-in photos" });
       return;
     }
 

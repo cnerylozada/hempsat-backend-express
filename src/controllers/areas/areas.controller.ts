@@ -100,7 +100,7 @@ export const addNewAreaInFarm = async (
   } = result.data;
   const files = req.files as Express.Multer.File[] | undefined;
   if (!files?.length) {
-    res.status(400).json({ error: "At least 1 image is required" });
+    res.status(400).json({ error: "At least 1 image is required in the \"photoList\" field" });
     return;
   }
 

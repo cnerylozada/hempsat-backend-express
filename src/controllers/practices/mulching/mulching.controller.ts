@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { supabaseClient } from "../../../libs/supabase";
 import {
@@ -29,7 +30,7 @@ export const getMulchingPracticeById = async (
       .single();
 
     if (error || !data) {
-      res.status(404).json({ error: "Practice not found" });
+      res.status(404).json({ error: "Mulching practice not found in this area" });
       return;
     }
 
@@ -65,7 +66,7 @@ export const createMulchingPractice = async (
 
   const files = req.files as Express.Multer.File[] | undefined;
   if (!files?.length) {
-    res.status(400).json({ error: "At least 1 image is required" });
+    res.status(400).json({ error: "At least 1 image is required in the \"photoList\" field" });
     return;
   }
 
@@ -74,11 +75,28 @@ export const createMulchingPractice = async (
   try {
     const supabase = supabaseClient(req.token!);
 
+    // upload first, so a practice never exists without its photos (it would also block
+    // the area: one active practice); if the insert fails afterwards, the photos are
+    // left in a folder no practice points to
+    const practiceId = randomUUID();
+
+    const photosUploaded = await uploadFilesToFolder(
+      supabase,
+      PRACTICES_PHOTOS_BUCKET,
+      `${req.userId}/${practiceId}`,
+      files,
+    );
+    if (!photosUploaded) {
+      res.status(500).json({ error: "Failed to upload practice photos" });
+      return;
+    }
+
     // both rows are inserted in one transaction by the DB function
-    const { data: practiceId, error: insertError } = await supabase.rpc(
+    const { error: insertError } = await supabase.rpc(
       "create_mulching_practice",
       {
         p_practice: {
+          id: practiceId,
           area_id: areaId,
           crop: form.crop,
           planted_at: form.plantedAt,
@@ -115,17 +133,6 @@ export const createMulchingPractice = async (
         return;
       }
       res.status(500).json({ error: "Failed to start mulching practice" });
-      return;
-    }
-
-    const photosUploaded = await uploadFilesToFolder(
-      supabase,
-      PRACTICES_PHOTOS_BUCKET,
-      `${req.userId}/${practiceId}`,
-      files,
-    );
-    if (!photosUploaded) {
-      res.status(500).json({ error: "Failed to upload practice photos" });
       return;
     }
 

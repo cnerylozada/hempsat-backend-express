@@ -232,7 +232,7 @@ export type Database = {
           material_state: Database["public"]["Enums"]["material_state"] | null
           mulch_added_at: string | null
           mulch_amount_in_kg: number | null
-          mulch_remaining: Database["public"]["Enums"]["mulch_remaining_level"]
+          mulch_remaining: Database["public"]["Enums"]["coverage_level"] | null
           practice_type: Database["public"]["Enums"]["practice_type"]
           source: Database["public"]["Enums"]["input_source"] | null
           source_description: string | null
@@ -246,7 +246,7 @@ export type Database = {
           material_state?: Database["public"]["Enums"]["material_state"] | null
           mulch_added_at?: string | null
           mulch_amount_in_kg?: number | null
-          mulch_remaining: Database["public"]["Enums"]["mulch_remaining_level"]
+          mulch_remaining?: Database["public"]["Enums"]["coverage_level"] | null
           practice_type?: Database["public"]["Enums"]["practice_type"]
           source?: Database["public"]["Enums"]["input_source"] | null
           source_description?: string | null
@@ -259,7 +259,7 @@ export type Database = {
           material_state?: Database["public"]["Enums"]["material_state"] | null
           mulch_added_at?: string | null
           mulch_amount_in_kg?: number | null
-          mulch_remaining?: Database["public"]["Enums"]["mulch_remaining_level"]
+          mulch_remaining?: Database["public"]["Enums"]["coverage_level"] | null
           practice_type?: Database["public"]["Enums"]["practice_type"]
           source?: Database["public"]["Enums"]["input_source"] | null
           source_description?: string | null
@@ -493,7 +493,6 @@ export type Database = {
         | "straw_or_hay"
         | "leaves_and_cuttings"
         | "other"
-      mulch_remaining_level: "all" | "about_half" | "small_part" | "none"
       practice_type: "mulching" | "organic_amendments" | "cover_crops"
       residue_management: "burned" | "removed" | "left_on_soil" | "plowed_in"
       tillage_practice: "conventional" | "reduced" | "no_till" | "native_fallow"
@@ -635,7 +634,6 @@ export const Constants = {
         "leaves_and_cuttings",
         "other",
       ],
-      mulch_remaining_level: ["all", "about_half", "small_part", "none"],
       practice_type: ["mulching", "organic_amendments", "cover_crops"],
       residue_management: ["burned", "removed", "left_on_soil", "plowed_in"],
       tillage_practice: ["conventional", "reduced", "no_till", "native_fallow"],

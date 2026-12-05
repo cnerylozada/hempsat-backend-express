@@ -1,3 +1,4 @@
+import { RequestHandler } from "express";
 import multer from "multer";
 
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png"];
@@ -22,8 +23,29 @@ export const titleDeedUpload = multer({
   fileFilter: imageFileFilter,
 });
 
-export const photosUpload = multer({
+const photosArray = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE_BYTES, files: MAX_PHOTOS },
   fileFilter: imageFileFilter,
 }).array(PHOTOS_FIELD, MAX_PHOTOS);
+
+// Upload errors answer 400 with a message that says what to fix (multer's own errors end up as a 500 page).
+// Sending more than MAX_PHOTOS files, or the wrong field name, are both LIMIT_UNEXPECTED_FILE.
+export const photosUpload: RequestHandler = (req, res, next) => {
+  photosArray(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      const messages: Record<string, string> = {
+        LIMIT_FILE_SIZE: `Each image must be at most ${MAX_FILE_SIZE_BYTES / 1024 / 1024} MB`,
+        LIMIT_FILE_COUNT: `At most ${MAX_PHOTOS} images are allowed`,
+        LIMIT_UNEXPECTED_FILE: `Send 1 to ${MAX_PHOTOS} images in the "${PHOTOS_FIELD}" field`,
+      };
+      res.status(400).json({ error: messages[err.code] ?? err.message });
+      return;
+    }
+    res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" });
+  });
+};
