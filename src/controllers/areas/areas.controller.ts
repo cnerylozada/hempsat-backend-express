@@ -6,6 +6,11 @@ import { addNewAreaInFarmSchema, updateAreaSignatureSchema } from "./schemas";
 
 const AREAS_BASELINE_PHOTOS_BUCKET = "areas_baseline_photos";
 
+// Exactly the fields of the "areas" canonical template (same order): what the frontend
+// hashes. Returned by both the POST and the GET, so a verify rebuilds the same hash.
+const AREA_CANONICAL_FIELDS =
+  "id, farm_id, name, description, boundaries, crop, tillage_times, tillage_area, tillage_practice, months_under_practice, irrigated, residue_management, fertilizer_type, fertilizer_other, fertilizer_yearly_amount_in_kg, added_amendments, grew_cover_crops";
+
 export const getAreaListByFarmId = async (
   req: Request,
   res: Response,
@@ -44,7 +49,7 @@ export const getAreaById = async (
 
     const { data: area, error } = await supabase
       .from("areas")
-      .select("*")
+      .select(AREA_CANONICAL_FIELDS)
       .eq("farm_id", farmId)
       .eq("id", areaId)
       .single();
@@ -144,7 +149,7 @@ export const addNewAreaInFarm = async (
         grew_cover_crops: grewCoverCrops,
         irrigated,
       })
-      .select()
+      .select(AREA_CANONICAL_FIELDS)
       .single();
 
     if (insertError || !area) {
@@ -152,7 +157,7 @@ export const addNewAreaInFarm = async (
       return;
     }
 
-    // the row as stored (jsonb and numeric normalized): the frontend hashes it with the
+    // the template fields as stored (jsonb and numeric normalized): the frontend hashes them with the
     // "areas" canonical template, records it on chain, then sends the tx hash to updateAreaSignature
     res.status(201).json(area);
   } catch (error) {

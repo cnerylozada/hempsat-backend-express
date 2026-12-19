@@ -26,7 +26,7 @@ Express + TypeScript 6, run with `tsx` (not `ts-node`). Flow: `src/index.ts` →
 
 ## Rules
 
-- **RLS:** always `supabaseClient(req.token!)` (the user's JWT). The only exception is `supabaseAdminClient()` (secret key, bypasses RLS), used once in sign-in to upsert the user by wallet, because the user id (the JWT's `sub`) doesn't exist before that. Don't use it anywhere else.
+- **RLS:** always `supabaseClient(req.token!)` (the user's JWT). The only exception is `supabaseAdminClient()` (secret key, bypasses RLS), used once in sign-in to upsert the user by wallet, because the user id (the JWT's `sub`) doesn't exist before that. Public data (`canonical_templates`) uses `supabasePublicClient()` (anon, no JWT). Don't use the admin client anywhere else.
 - **Users:** `id` is a uuid and is the JWT's `sub`; `wallet` (lowercase, unique) is the sign-in address; `smart_account` (nullable) is the account abstraction address. Policies use `auth.uid()`.
 - **Unique constraints** use `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (...)`, not `CREATE UNIQUE INDEX`.
 - **Multipart requests:** every field arrives as a string. JSON fields go through `jsonField` (or `boundariesSchema`), numbers through `z.coerce`, booleans through `z.stringbool()`. Optional fields are appended only when filled (never `""`/`null`), so schemas use `.optional()` and a missing key becomes `NULL` in the DB function.

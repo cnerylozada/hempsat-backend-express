@@ -8,6 +8,7 @@ import userRoutes from "./routes/users";
 import areasRoutes from "./routes/areas";
 import practicesRoutes from "./routes/practices";
 import checkInsRoutes from "./routes/check-ins";
+import canonicalTemplatesRoutes from "./routes/canonical-templates";
 
 const app = express();
 
@@ -22,5 +23,6 @@ app.use(API_PREFIX, userRoutes);
 app.use(API_PREFIX, areasRoutes);
 app.use(API_PREFIX, practicesRoutes);
 app.use(API_PREFIX, checkInsRoutes);
+app.use(API_PREFIX, canonicalTemplatesRoutes);
 
 export default app;
