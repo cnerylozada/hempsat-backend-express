@@ -33,7 +33,7 @@ export type Database = {
           residue_management: Database["public"]["Enums"]["residue_management"]
           tillage_area: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
-          tillage_times: number | null
+          tillage_times: number
           updated_at: string
         }
         ComputedFields: never
@@ -57,7 +57,7 @@ export type Database = {
           residue_management: Database["public"]["Enums"]["residue_management"]
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
-          tillage_times?: number | null
+          tillage_times: number
           updated_at?: string
         }
         Update: {
@@ -80,7 +80,7 @@ export type Database = {
           residue_management?: Database["public"]["Enums"]["residue_management"]
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice?: Database["public"]["Enums"]["tillage_practice"]
-          tillage_times?: number | null
+          tillage_times?: number
           updated_at?: string
         }
         Relationships: [
@@ -445,6 +445,52 @@ export type Database = {
           },
         ]
       }
+      practice_closures: {
+        Row: {
+          check_in_id: string
+          created_at: string
+          end_reason: Database["public"]["Enums"]["practice_end_reason"]
+          harvest_amount_in_kg: number | null
+          harvest_at: string | null
+          id: string
+          practice_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          check_in_id: string
+          created_at?: string
+          end_reason: Database["public"]["Enums"]["practice_end_reason"]
+          harvest_amount_in_kg?: number | null
+          harvest_at?: string | null
+          id?: string
+          practice_id: string
+        }
+        Update: {
+          check_in_id?: string
+          created_at?: string
+          end_reason?: Database["public"]["Enums"]["practice_end_reason"]
+          harvest_amount_in_kg?: number | null
+          harvest_at?: string | null
+          id?: string
+          practice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_closures_check_in_id_fkey"
+            columns: ["check_in_id"]
+            isOneToOne: true
+            referencedRelation: "check_ins"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_closures_practice_id_fkey"
+            columns: ["practice_id"]
+            isOneToOne: true
+            referencedRelation: "practices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practices: {
         Row: {
           area_id: string
@@ -612,6 +658,10 @@ export type Database = {
         Args: { p_amendment: Json; p_practice: Json }
         Returns: string
       }
+      create_practice_closure: {
+        Args: { p_check_in: Json; p_closure: Json }
+        Returns: string
+      }
     }
     Enums: {
       amendment_kind: "compost" | "manure" | "other"
@@ -632,6 +682,11 @@ export type Database = {
         | "straw_or_hay"
         | "leaves_and_cuttings"
         | "other"
+      practice_end_reason:
+        | "season_finished"
+        | "crop_failed"
+        | "switching"
+        | "cannot_continue"
       practice_type: "mulching" | "organic_amendments" | "cover_crops"
       residue_management: "burned" | "removed" | "left_on_soil" | "plowed_in"
       tillage_practice: "conventional" | "reduced" | "no_till" | "native_fallow"
@@ -781,6 +836,12 @@ export const Constants = {
         "straw_or_hay",
         "leaves_and_cuttings",
         "other",
+      ],
+      practice_end_reason: [
+        "season_finished",
+        "crop_failed",
+        "switching",
+        "cannot_continue",
       ],
       practice_type: ["mulching", "organic_amendments", "cover_crops"],
       residue_management: ["burned", "removed", "left_on_soil", "plowed_in"],

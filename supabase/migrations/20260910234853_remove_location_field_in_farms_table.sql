@@ -1,1 +1,0 @@
-ALTER TABLE public.farms DROP COLUMN location;

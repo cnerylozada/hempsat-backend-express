@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { getPracticeListByAreaId } from "../controllers/practices/practices.controller";
+import { createPracticeClosure } from "../controllers/practices/closure.controller";
 import {
   createMulchingPractice,
   getMulchingPracticeById,
@@ -36,6 +37,14 @@ router.post(
   authMiddleware,
   photosUpload,
   createOrganicAmendmentsPractice,
+);
+
+// same screen for every practice type
+router.post(
+  "/practices/:areaId/:practiceId/closure",
+  authMiddleware,
+  photosUpload,
+  createPracticeClosure,
 );
 
 export default router;

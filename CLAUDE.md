@@ -8,6 +8,7 @@ Guidance for Claude Code in this repo. Endpoints, business model, entities and p
 npm run dev      # nodemon
 npm run build    # tsc to dist/
 npm start
+npm run db:migrate   # db:push (apply migrations) then db:types (regenerate src/database.types.ts)
 npx supabase db push --remote   # apply migrations (newer CLI defaults to local Docker without --remote)
 npx supabase db query --linked "<sql>"
 npx supabase gen types typescript --project-id ceudjsxuqujxktpeftom --schema public > src/database.types.ts

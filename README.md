@@ -47,6 +47,7 @@ All routes are prefixed with `/api/v1`. Auth = JWT from `/auth/sign-in` (`sub` =
 | POST | `/practices/:areaId/mulching/:practiceId/check-ins` | Yes | Add check-in. multipart: `photoList` (1–10) + `checkedAt`; optional `mulchRemaining` (omit = none left), `plantedAt`, added mulch as flat fields (`mulchAddedAt`, `material`, `materialOther`, `materialState`, `source`, `sourceDescription`, `mulchAmountInKg`: all or none), JSON sub-forms `tillage`/`fertilizer`/`burning` (+ `at`). Atomic via `create_mulching_check_in`; 404 / 409 (finished) / 400 (bad dates, second planting) |
 | GET | `/practices/:areaId/organic-amendments/:practiceId/check-ins` | Yes | Check-ins, newest first: `id`, `checked_at`, `added` (`null` = nothing added; else `amount_in_kg`, `amendment_type`, `amendment_other`, `manure_animal`, `manure_animal_other`), `coverage` (`null` = nothing added). Not paginated; the app numbers them. Empty list if not a compost & manure practice of that area |
 | POST | `/practices/:areaId/organic-amendments/:practiceId/check-ins` | Yes | Add check-in. multipart: `photoList` (1–10) + `checkedAt`; optional `plantedAt`, applied amendment as flat fields (`amendmentAddedAt`, `amendmentType`, `moisture`, `source`, `amendmentAmountInKg`, `coverage`: all or none; `amendmentOther`, `manureAnimal`, `manureAnimalOther`, `sourceDescription` with the same iff rules as the start), JSON sub-forms `tillage`/`fertilizer`/`burning` (+ `at`). Atomic via `create_organic_amendments_check_in`; 404 / 409 (finished) / 400 (bad dates, second planting) |
+| POST | `/practices/:areaId/:practiceId/closure` | Yes | Finish a practice by creating its closure (any type). multipart: `photoList` (1–10) + `finishedAt`, `endReason` (`season_finished`/`crop_failed`/`switching`/`cannot_continue`); optional `harvestAt` + `harvestAmountInKg` (both or none), JSON sub-forms `tillage`/`fertilizer`/`burning` (+ `at`). Writes the closing check-in (dated `finishedAt`), `practice_closures` and `practices.finished_at` atomically via `create_practice_closure`; 201 `{ id, finished_at }`; 404 / 409 (already finished) / 400 (future date, before the last check-in or the start, harvest outside the practice) |
 | GET | `/health` | No | Health check |
 
 ## Business model
@@ -87,7 +88,7 @@ Only cropland is registered: and grazing land, flooded rice paddies and recently
 | `organic_amendments_practices` | Compost & manure day zero: type, animal, moisture, source, kg, coverage | Implemented |
 | `organic_amendments_check_ins` | Optional "applied more compost or manure" sub-form (a row with all nulls = nothing applied) | Implemented |
 | `cover_crops_*` | Other children of `practices` / `check_ins` | Future |
-| `practice_closures` | End of a practice | Future |
+| `practice_closures` | How a practice ended: `end_reason`, optional harvest (`harvest_at` + `harvest_amount_in_kg`), the closing `check_in_id` | Implemented |
 
 ### Practice snapshot ("Did any of these happen?")
 
@@ -123,4 +124,4 @@ Private Supabase buckets (`areas_baseline_photos`, `practices_photos`, `check_in
 
 ## Known gaps
 
-Material values are guesses; no practice closure endpoint; records are not signed yet (the attestation signature was removed; it comes back with account abstraction); `planted_at` is not checked against `started_at` or future dates; cover crops have no endpoints yet.
+Material values are guesses; records are not signed yet (the attestation signature was removed; it comes back with account abstraction); `planted_at` is not checked against `started_at` or future dates; cover crops have no endpoints yet.
