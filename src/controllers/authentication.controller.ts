@@ -10,6 +10,7 @@ import { SIGNATURE_EXPIRY_SECONDS, TOKEN_EXPIRY_DAYS } from "../constants";
 
 const signInSchema = z.object({
   wallet: z.string().min(1),
+  smartAccount: z.string().min(1),
   message: z.string().min(1),
   signature: z.string().min(1),
 });
@@ -29,7 +30,7 @@ export const signIn = async (req: Request, res: Response) => {
     return;
   }
 
-  const { wallet, message, signature } = result.data;
+  const { wallet, smartAccount, message, signature } = result.data;
   const isValidSignature = await verifySignature({
     message,
     signature,
@@ -43,14 +44,26 @@ export const signIn = async (req: Request, res: Response) => {
     return;
   }
 
-  // the user id (the JWT's sub) doesn't exist before the first sign-in, so this one write uses the admin client
-  const { data: user, error: userError } = await supabaseAdminClient()
+  // the user id (the JWT's sub) doesn't exist before the first sign-in, so these writes use the admin client.
+  // The user is only created the first time (ignoreDuplicates): later sign-ins never overwrite smart_account.
+  const admin = supabaseAdminClient();
+  const { error: upsertError } = await admin
     .from("users")
-    .upsert({ wallet: wallet.toLowerCase() }, { onConflict: "wallet" })
+    .upsert(
+      {
+        wallet: wallet.toLowerCase(),
+        smart_account: smartAccount.toLowerCase(),
+      },
+      { onConflict: "wallet", ignoreDuplicates: true },
+    );
+
+  const { data: user, error: userError } = await admin
+    .from("users")
     .select("id")
+    .eq("wallet", wallet.toLowerCase())
     .single();
 
-  if (userError || !user) {
+  if (upsertError || userError || !user) {
     res.status(500).json({ error: "Failed to create user" });
     return;
   }

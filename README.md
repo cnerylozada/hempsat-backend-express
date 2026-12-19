@@ -34,7 +34,7 @@ All routes are prefixed with `/api/v1`. Auth = JWT from `/auth/sign-in` (`sub` =
 | PATCH | `/users` | Yes | Update identity from KYC (`{ inquiryId }`) |
 | GET | `/farms` | Yes | Own farms, newest first |
 | GET | `/farms/:id` | Yes | One farm (own only, via RLS) |
-| POST | `/farms` | Yes | Create farm. multipart: `images` (1–3 title deeds) + `name` + `boundaries` (JSON string, ≥ 3 `{ latitude, longitude }`) |
+| POST | `/farms` | Yes | Create farm. multipart: `photoList` (1–3 title deeds) + `name` + `boundaries` (JSON string, ≥ 3 `{ latitude, longitude }`) |
 | GET | `/areas/:farmId` | Yes | Areas of a farm, newest first. Summary only: `id`, `name`, `description`, `boundaries`, `created_at` |
 | GET | `/areas/:farmId/:areaId` | Yes | One area + `photoList` (signed URLs) |
 | POST | `/areas/:farmId` | Yes | Add area. multipart: `photoList` (1–4) + `name`, `description`, `crop`, `monthsUnderPractice`, `boundaries`, baseline: tillage in a normal year `tillageTimes` (0–3, 0 = none, stored as 0; 3 = "3 or more") + `tillageArea` (required iff `tillageTimes` > 0, omitted otherwise; `tillage_practice` is calculated, as in practices), `irrigated` (`true`/`false`), `residueManagement` (`burned`/`removed`/`left_on_soil`/`plowed_in`), `addedAmendments`, `grewCoverCrops` (`true`/`false`, "usually"; cover crops include beans alongside the main crop); chemical fertilizer: `fertilizerType` + `fertilizerYearlyAmountInKg` (kg in a normal year) together, or both omitted if none was used; `fertilizerOther` only when type is `other`; 201 returns the stored row (to hash with the `areas` canonical template) |

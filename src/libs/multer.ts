@@ -4,10 +4,8 @@ import multer from "multer";
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png"];
 export const MIN_FILE_SIZE_BYTES = 50 * 1024; // 50 KB
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_FILES = 3;
-export const TITLE_DEEDS_FIELD = "images";
 const MAX_PHOTOS = 10;
-const PHOTOS_FIELD = "photoList";
+export const PHOTOS_FIELD = "photoList";
 
 const imageFileFilter: multer.Options["fileFilter"] = (_req, file, cb) => {
   if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
@@ -17,11 +15,12 @@ const imageFileFilter: multer.Options["fileFilter"] = (_req, file, cb) => {
   }
 };
 
-export const titleDeedUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_SIZE_BYTES, files: MAX_FILES },
-  fileFilter: imageFileFilter,
-});
+export const titleDeedUpload = (maxFiles: number) =>
+  multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_FILE_SIZE_BYTES, files: maxFiles },
+    fileFilter: imageFileFilter,
+  });
 
 // Upload errors answer 400 with a message that says what to fix (multer's own errors end up as a 500 page).
 // Sending more than maxPhotos files, or the wrong field name, are both LIMIT_UNEXPECTED_FILE.

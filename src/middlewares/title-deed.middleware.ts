@@ -1,15 +1,20 @@
-import { Request, Response, NextFunction } from "express";
+import { Request, Response, NextFunction, RequestHandler } from "express";
 import multer from "multer";
 import sharp from "sharp";
-import { titleDeedUpload, MAX_FILES, TITLE_DEEDS_FIELD, MIN_FILE_SIZE_BYTES } from "../libs/multer";
+import { titleDeedUpload, PHOTOS_FIELD, MIN_FILE_SIZE_BYTES } from "../libs/multer";
 
 const TITLE_DEED_MIN_SHORT_SIDE_PX = 600;
 const TITLE_DEED_MIN_LONG_SIDE_PX = 900;
 
-const handleUploadError = (err: unknown, res: Response) => {
+const handleUploadError = (err: unknown, res: Response, maxFiles: number) => {
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_COUNT") {
-      res.status(400).json({ error: "At most 3 images are allowed" });
+      res.status(400).json({ error: `At most ${maxFiles} images are allowed` });
+      return;
+    }
+    // multer's code for a wrong field name or more files than the maximum
+    if (err.code === "LIMIT_UNEXPECTED_FILE") {
+      res.status(400).json({ error: `Send 1 to ${maxFiles} images in the "${PHOTOS_FIELD}" field` });
       return;
     }
     if (err.code === "LIMIT_FILE_SIZE") {
@@ -36,36 +41,36 @@ const checkDimensions = async (files: Express.Multer.File[]): Promise<string | n
   return null;
 };
 
-export const titleDeedUploadMiddleware = (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  titleDeedUpload.array(TITLE_DEEDS_FIELD, MAX_FILES)(req, res, async (err) => {
-    if (err) {
-      handleUploadError(err, res);
-      return;
-    }
+export const titleDeedUploadMiddleware = (maxFiles: number): RequestHandler => {
+  const upload = titleDeedUpload(maxFiles).array(PHOTOS_FIELD, maxFiles);
 
-    const files = req.files as Express.Multer.File[] | undefined;
+  return (req: Request, res: Response, next: NextFunction) => {
+    upload(req, res, async (err) => {
+      if (err) {
+        handleUploadError(err, res, maxFiles);
+        return;
+      }
 
-    if (!files || files.length === 0) {
-      res.status(400).json({ error: "At least 1 image is required" });
-      return;
-    }
+      const files = req.files as Express.Multer.File[] | undefined;
 
-    const tooSmall = files.find((f) => f.size < MIN_FILE_SIZE_BYTES);
-    if (tooSmall) {
-      res.status(400).json({ error: `Each image must be at least ${MIN_FILE_SIZE_BYTES / 1024} KB` });
-      return;
-    }
+      if (!files || files.length === 0) {
+        res.status(400).json({ error: "At least 1 image is required" });
+        return;
+      }
 
-    const dimensionError = await checkDimensions(files);
-    if (dimensionError) {
-      res.status(400).json({ error: dimensionError });
-      return;
-    }
+      const tooSmall = files.find((f) => f.size < MIN_FILE_SIZE_BYTES);
+      if (tooSmall) {
+        res.status(400).json({ error: `Each image must be at least ${MIN_FILE_SIZE_BYTES / 1024} KB` });
+        return;
+      }
 
-    next();
-  });
+      const dimensionError = await checkDimensions(files);
+      if (dimensionError) {
+        res.status(400).json({ error: dimensionError });
+        return;
+      }
+
+      next();
+    });
+  };
 };
