@@ -26,7 +26,8 @@ Express + TypeScript 6, run with `tsx` (not `ts-node`). Flow: `src/index.ts` →
 
 ## Rules
 
-- **RLS:** always `supabaseClient(req.token!)` (the user's JWT). Never create a service-role client.
+- **RLS:** always `supabaseClient(req.token!)` (the user's JWT). The only exception is `supabaseAdminClient()` (secret key, bypasses RLS), used once in sign-in to upsert the user by wallet, because the user id (the JWT's `sub`) doesn't exist before that. Don't use it anywhere else.
+- **Users:** `id` is a uuid and is the JWT's `sub`; `wallet` (lowercase, unique) is the sign-in address; `smart_account` (nullable) is the account abstraction address. Policies use `auth.uid()`.
 - **Unique constraints** use `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (...)`, not `CREATE UNIQUE INDEX`.
 - **Multipart requests:** every field arrives as a string. JSON fields go through `jsonField` (or `boundariesSchema`), numbers through `z.coerce`, booleans through `z.stringbool()`. Optional fields are appended only when filled (never `""`/`null`), so schemas use `.optional()` and a missing key becomes `NULL` in the DB function.
 - **Naming:** the same thing has the same column name in every table (`crop`, `tillage_practice`, `boundaries`); add a prefix only to disambiguate (`tillage_area` vs `burn_area`). Request fields are the camelCase of the column. A response key that is a single column keeps its name; only grouped fields (`added`, `details`) get their own key.

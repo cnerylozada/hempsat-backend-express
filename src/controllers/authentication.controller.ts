@@ -5,7 +5,7 @@ import { z } from "zod";
 import { verifySignature } from "thirdweb/auth";
 import { sepolia } from "thirdweb/chains";
 import { thirdwebClient } from "../libs/thirdweb";
-import { supabaseClient } from "../libs/supabase";
+import { supabaseAdminClient, supabaseClient } from "../libs/supabase";
 import { SIGNATURE_EXPIRY_SECONDS, TOKEN_EXPIRY_DAYS } from "../constants";
 
 const signInSchema = z.object({
@@ -43,26 +43,34 @@ export const signIn = async (req: Request, res: Response) => {
     return;
   }
 
-  const jti = randomUUID();
-  const token = jwt.sign(
-    { sub: wallet, jti },
-    process.env.SUPABASE_JWT_SECRET!,
-    { expiresIn: `${TOKEN_EXPIRY_DAYS}d` },
-  );
-
-  const { error: userError } = await supabaseClient(token)
+  // the user id (the JWT's sub) doesn't exist before the first sign-in, so this one write uses the admin client
+  const { data: user, error: userError } = await supabaseAdminClient()
     .from("users")
-    .upsert({ id: wallet }, { onConflict: "id" });
+    .upsert({ wallet: wallet.toLowerCase() }, { onConflict: "wallet" })
+    .select("id")
+    .single();
 
-  if (userError) {
+  if (userError || !user) {
     res.status(500).json({ error: "Failed to create user" });
     return;
   }
 
+  // Multi-device: every sign-in is its own session (one `sessions` row per token, id = jti).
+  // Signing in on a new device doesn't end the others; authMiddleware only checks this token's jti.
+  // No limit per user and no "sign out everywhere" yet (that would be: delete sessions where user_id = userId).
+  const userId = user.id;
+  const jti = randomUUID();
+  const token = jwt.sign(
+    { sub: userId, jti },
+    process.env.SUPABASE_JWT_SECRET!,
+    { expiresIn: `${TOKEN_EXPIRY_DAYS}d` },
+  );
+
+  // housekeeping only: removes this user's expired sessions, active ones on other devices stay
   const { error: purgeError } = await supabaseClient(token)
     .from("sessions")
     .delete()
-    .eq("user_id", wallet)
+    .eq("user_id", userId)
     .lt("expires_at", new Date().toISOString());
 
   if (purgeError) console.error("Failed to purge expired sessions", purgeError);
@@ -72,7 +80,7 @@ export const signIn = async (req: Request, res: Response) => {
   );
   const { error: sessionError } = await supabaseClient(token)
     .from("sessions")
-    .insert({ id: jti, user_id: wallet, expires_at: expiresAt.toISOString() });
+    .insert({ id: jti, user_id: userId, expires_at: expiresAt.toISOString() });
 
   if (sessionError) {
     res.status(500).json({ error: "Failed to create session" });
@@ -82,6 +90,7 @@ export const signIn = async (req: Request, res: Response) => {
   res.json({ token });
 };
 
+// Signs out this device only: deletes the session of the current token (its jti). Other devices stay signed in.
 export const signOut = async (req: Request, res: Response) => {
   try {
     const { error } = await supabaseClient(req.token!)

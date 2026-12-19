@@ -612,18 +612,22 @@ export type Database = {
           inquiry_id: string | null
           last_name: string | null
           national_id: string | null
+          smart_account: string | null
           updated_at: string
+          wallet: string
         }
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
           first_name?: string | null
-          id: string
+          id?: string
           inquiry_id?: string | null
           last_name?: string | null
           national_id?: string | null
+          smart_account?: string | null
           updated_at?: string
+          wallet: string
         }
         Update: {
           avatar_url?: string | null
@@ -633,7 +637,9 @@ export type Database = {
           inquiry_id?: string | null
           last_name?: string | null
           national_id?: string | null
+          smart_account?: string | null
           updated_at?: string
+          wallet?: string
         }
         Relationships: []
       }
