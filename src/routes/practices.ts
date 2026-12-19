@@ -23,7 +23,7 @@ router.get(
 router.post(
   "/practices/:areaId/mulching",
   authMiddleware,
-  photosUpload,
+  photosUpload(),
   createMulchingPractice,
 );
 
@@ -35,7 +35,7 @@ router.get(
 router.post(
   "/practices/:areaId/organic-amendments",
   authMiddleware,
-  photosUpload,
+  photosUpload(),
   createOrganicAmendmentsPractice,
 );
 
@@ -43,7 +43,7 @@ router.post(
 router.post(
   "/practices/:areaId/:practiceId/closure",
   authMiddleware,
-  photosUpload,
+  photosUpload(),
   createPracticeClosure,
 );
 

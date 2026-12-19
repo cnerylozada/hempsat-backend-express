@@ -10,6 +10,8 @@ import {
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { photosUpload } from "../libs/multer";
 
+const MAX_CHECK_IN_PHOTOS = 4;
+
 const router = Router();
 
 router.get(
@@ -21,7 +23,7 @@ router.get(
 router.post(
   "/practices/:areaId/mulching/:practiceId/check-ins",
   authMiddleware,
-  photosUpload,
+  photosUpload(MAX_CHECK_IN_PHOTOS),
   createMulchingCheckIn,
 );
 
@@ -34,7 +36,7 @@ router.get(
 router.post(
   "/practices/:areaId/organic-amendments/:practiceId/check-ins",
   authMiddleware,
-  photosUpload,
+  photosUpload(MAX_CHECK_IN_PHOTOS),
   createOrganicAmendmentsCheckIn,
 );
 

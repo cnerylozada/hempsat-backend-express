@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { supabaseClient } from "../../libs/supabase";
 import { getSignedUrlsInFolder, uploadFilesToFolder } from "../../libs/storage";
-import { addNewAreaInFarmSchema } from "./schemas";
+import { addNewAreaInFarmSchema, updateAreaSignatureSchema } from "./schemas";
 
 const AREAS_BASELINE_PHOTOS_BUCKET = "areas_baseline_photos";
 
@@ -122,7 +122,7 @@ export const addNewAreaInFarm = async (
       return;
     }
 
-    const { error: insertError } = await supabase
+    const { data: area, error: insertError } = await supabase
       .from("areas")
       .insert({
         id: areaId,
@@ -143,14 +143,63 @@ export const addNewAreaInFarm = async (
         added_amendments: addedAmendments,
         grew_cover_crops: grewCoverCrops,
         irrigated,
-      });
+      })
+      .select()
+      .single();
 
-    if (insertError) {
+    if (insertError || !area) {
       res.status(500).json({ error: "Failed to add area" });
       return;
     }
 
-    res.status(201).json({ message: "Area was added successfully" });
+    // the row as stored (jsonb and numeric normalized): the frontend hashes it with the
+    // "areas" canonical template, records it on chain, then sends the tx hash to updateAreaSignature
+    res.status(201).json(area);
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Something went wrong";
+    res.status(500).json({ error: message });
+  }
+};
+
+// Last step of creating an area: stores the hash of the tx that recorded its canonical hash on chain.
+// Set once; the backend doesn't check the tx (anyone can verify it on chain from the row + photos).
+export const updateAreaSignature = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  const farmId = req.params.farmId as string;
+  const areaId = req.params.areaId as string;
+
+  const result = updateAreaSignatureSchema.safeParse(req.body);
+  if (!result.success) {
+    res.status(400).json({
+      error: result.error.flatten((issue) => issue.message).fieldErrors,
+    });
+    return;
+  }
+
+  try {
+    const { signature } = result.data;
+    // RLS only lets the owner update an unsigned area, so no row back = not theirs or already signed
+    const { data: area, error } = await supabaseClient(req.token!)
+      .from("areas")
+      .update({ signature })
+      .eq("id", areaId)
+      .eq("farm_id", farmId)
+      .select("id, signature")
+      .maybeSingle();
+
+    if (error) {
+      res.status(500).json({ error: "Failed to update the area signature" });
+      return;
+    }
+    if (!area) {
+      res.status(404).json({ error: "Area not found or already signed" });
+      return;
+    }
+
+    res.json(area);
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Something went wrong";

@@ -31,6 +31,7 @@ export type Database = {
           months_under_practice: number
           name: string
           residue_management: Database["public"]["Enums"]["residue_management"]
+          signature: string | null
           tillage_area: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
           tillage_times: number
@@ -55,6 +56,7 @@ export type Database = {
           months_under_practice: number
           name: string
           residue_management: Database["public"]["Enums"]["residue_management"]
+          signature?: string | null
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
           tillage_times: number
@@ -78,6 +80,7 @@ export type Database = {
           months_under_practice?: number
           name?: string
           residue_management?: Database["public"]["Enums"]["residue_management"]
+          signature?: string | null
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_practice?: Database["public"]["Enums"]["tillage_practice"]
           tillage_times?: number
@@ -92,6 +95,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      canonical_templates: {
+        Row: {
+          created_at: string
+          id: string
+          table_name: string
+          template: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          table_name: string
+          template: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          table_name?: string
+          template?: NonNullable<Json>
+        }
+        Relationships: []
       }
       check_ins: {
         Row: {
