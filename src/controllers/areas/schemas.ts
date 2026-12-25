@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { boundariesSchema, cropSchema } from "../utils";
-import { coverageLevel } from "../commons/schemas";
+import { boundariesSchema, coverageLevel, cropSchema } from "../commons/land-schemas";
 
-export const addNewAreaInFarmSchema = z
+export const registerAreaSchema = z
   .object({
     name: z.string().min(10),
     description: z.string().min(30),

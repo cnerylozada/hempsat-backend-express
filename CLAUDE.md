@@ -21,7 +21,7 @@ If the dev server exits right after "Server running on port 3000": `lsof -ti:300
 Express + TypeScript 6, run with `tsx` (not `ts-node`). Flow: `src/index.ts` → `src/app.ts` → route file → controller.
 
 - Routes are prefixed with `API_PREFIX` (`/api/v1`, `src/constants.ts`). Mount new routers in `app.ts` with `app.use(API_PREFIX, routes)`; each router owns its sub-path.
-- One controller and one router per domain (`src/controllers/<domain>.controller.ts`, `src/routes/<domain>.ts`). A domain with several files gets a subfolder (`src/controllers/areas/`: controller + zod `schemas.ts`). Shared helpers: `src/controllers/utils.ts`; schemas shared across flows: `src/controllers/commons/`.
+- One controller and one router per domain (`src/controllers/<domain>.controller.ts`, `src/routes/<domain>.ts`). A domain with several files gets a subfolder (`src/controllers/areas/`: controller + zod `schemas.ts`). Schemas shared across flows: `src/controllers/commons/<topic>-schemas.ts` (`land`, `mulching`, `amendment`); the functions they use (`jsonField`, `with...Rules`): `commons/utils.ts`.
 - `req.userId`, `req.jti`, `req.token` come from `auth.middleware.ts`.
 
 ## Rules
@@ -38,7 +38,7 @@ Express + TypeScript 6, run with `tsx` (not `ts-node`). Flow: `src/index.ts` →
 - **One active practice per area:** partial unique index `one_active_practice_per_area` (`area_id WHERE finished_at IS NULL`); 409 on conflict. Records are not editable (no attestation signature for now: it comes back with account abstraction).
 - **Traceability:** the frontend hashes a record with its `canonical_templates` row (+ photo sha256s) and records it on chain from the smart account; the tx hash is saved as the record's `signature` (areas only for now). The only update users can do: plain `.update({ signature })`, allowed by a column grant (`grant update (signature)`) + an RLS policy (own, still null).
 - **Photos:** field and response key are `photoList`; upload with `photosUpload` (`src/libs/multer.ts`) and `uploadFilesToFolder` / `getSignedUrlsInFolder` (`src/libs/storage.ts`). Generate the id first, upload, then insert, so a record never exists without photos.
-- `crop` is `text`, validated by `cropSchema` (`src/controllers/utils.ts`).
+- `crop` is `text`, validated by `cropSchema` (`src/controllers/commons/land-schemas.ts`).
 - `tillage_practice` is calculated everywhere (`areas`, `practices`, `check_ins`): `no_till` iff no tillage (`tillage_times` is null, or 0 on `areas`), else `conventional`. Kept as a column because it is the claim; never ask it directly.
 - Don't store derived columns, and every field must matter to the business, the farmer, an auditor and Verra. Verra (VM0042) claims are from memory: flag them for Michael to confirm.
 

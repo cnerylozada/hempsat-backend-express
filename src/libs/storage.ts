@@ -1,6 +1,8 @@
 import { supabaseClient } from "./supabase";
+import { TOKEN_EXPIRY_DAYS } from "../constants";
 
-const SIGNED_URL_EXPIRY_SECONDS = 60 * 60;
+// same lifetime as the sign-in token
+const SIGNED_URL_EXPIRY_SECONDS = TOKEN_EXPIRY_DAYS * 24 * 60 * 60;
 
 export const uploadFilesToFolder = async (
   supabase: ReturnType<typeof supabaseClient>,

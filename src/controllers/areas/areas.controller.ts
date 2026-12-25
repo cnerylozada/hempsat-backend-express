@@ -2,12 +2,12 @@ import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { supabaseClient } from "../../libs/supabase";
 import { getSignedUrlsInFolder, uploadFilesToFolder } from "../../libs/storage";
-import { addNewAreaInFarmSchema, updateAreaSignatureSchema } from "./schemas";
+import { registerAreaSchema, updateAreaSignatureSchema } from "./schemas";
 
 const AREAS_BASELINE_PHOTOS_BUCKET = "areas_baseline_photos";
 
 // Exactly the fields of the "areas" canonical template (same order): what the frontend
-// hashes. Returned by both the POST and the GET, so a verify rebuilds the same hash.
+// hashes. The POST and the GET both return these + photoList, so a verify rebuilds the same hash.
 const AREA_CANONICAL_FIELDS =
   "id, farm_id, name, description, boundaries, crop, tillage_times, tillage_area, tillage_practice, months_under_practice, irrigated, residue_management, fertilizer_type, fertilizer_other, fertilizer_yearly_amount_in_kg, added_amendments, grew_cover_crops";
 
@@ -73,13 +73,13 @@ export const getAreaById = async (
   }
 };
 
-export const addNewAreaInFarm = async (
+export const registerArea = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   const farmId = req.params.farmId as string;
 
-  const result = addNewAreaInFarmSchema.safeParse(req.body);
+  const result = registerAreaSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
       error: result.error.flatten((issue) => issue.message).fieldErrors,
@@ -127,6 +127,12 @@ export const addNewAreaInFarm = async (
       return;
     }
 
+    const photoList = await getSignedUrlsInFolder(
+      supabase,
+      AREAS_BASELINE_PHOTOS_BUCKET,
+      `${req.userId}/${areaId}`,
+    );
+
     const { data: area, error: insertError } = await supabase
       .from("areas")
       .insert({
@@ -157,9 +163,9 @@ export const addNewAreaInFarm = async (
       return;
     }
 
-    // the template fields as stored (jsonb and numeric normalized): the frontend hashes them with the
+    // same response as getAreaById, as stored (jsonb and numeric normalized): the frontend hashes it with the
     // "areas" canonical template, records it on chain, then sends the tx hash to updateAreaSignature
-    res.status(201).json(area);
+    res.status(201).json({ ...area, photoList });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Something went wrong";
@@ -192,7 +198,7 @@ export const updateAreaSignature = async (
       .update({ signature })
       .eq("id", areaId)
       .eq("farm_id", farmId)
-      .select("id, signature")
+      .select("id")
       .maybeSingle();
 
     if (error) {
@@ -204,7 +210,7 @@ export const updateAreaSignature = async (
       return;
     }
 
-    res.json(area);
+    res.status(204).send();
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Something went wrong";

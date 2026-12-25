@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import { extractTitleDeedData } from "../services/title-deed.service";
 import { supabaseClient } from "../libs/supabase";
-import { boundariesSchema } from "./utils";
+import { boundariesSchema } from "./commons/land-schemas";
 
 const normalizeName = (name: string) =>
   name.toLowerCase().trim().split(/\s+/).sort().join(" ");

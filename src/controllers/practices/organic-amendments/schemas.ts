@@ -1,10 +1,8 @@
 import { z } from "zod";
 import { baselineFields } from "../schemas";
-import { coverageLevel, isoDatetime } from "../../commons/schemas";
-import {
-  addAmendmentRules,
-  amendmentInputFields,
-} from "../../commons/amendment-schemas";
+import { coverageLevel } from "../../commons/land-schemas";
+import { amendmentInputFields } from "../../commons/amendment-schemas";
+import { addAmendmentRules, isoDatetime } from "../../utils";
 
 export const createOrganicAmendmentsPracticeSchema = z
   .object({

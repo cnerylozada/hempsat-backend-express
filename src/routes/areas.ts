@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {
-  addNewAreaInFarm,
+  registerArea,
   getAreaById,
   getAreaListByFarmId,
   updateAreaSignature,
@@ -17,7 +17,7 @@ router.post(
   "/areas/:farmId",
   authMiddleware,
   photosUpload(MAX_AREA_PHOTOS),
-  addNewAreaInFarm,
+  registerArea,
 );
 router.get("/areas/:farmId/:areaId", authMiddleware, getAreaById);
 router.patch(

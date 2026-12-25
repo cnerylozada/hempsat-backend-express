@@ -4,7 +4,6 @@ import multer from "multer";
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png"];
 export const MIN_FILE_SIZE_BYTES = 50 * 1024; // 50 KB
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
-const MAX_PHOTOS = 10;
 export const PHOTOS_FIELD = "photoList";
 
 const imageFileFilter: multer.Options["fileFilter"] = (_req, file, cb) => {
@@ -25,7 +24,7 @@ export const titleDeedUpload = (maxFiles: number) =>
 // Upload errors answer 400 with a message that says what to fix (multer's own errors end up as a 500 page).
 // Sending more than maxPhotos files, or the wrong field name, are both LIMIT_UNEXPECTED_FILE.
 // The minimum (1) is checked in each controller.
-export const photosUpload = (maxPhotos = MAX_PHOTOS): RequestHandler => {
+export const photosUpload = (maxPhotos: number): RequestHandler => {
   const photosArray = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_FILE_SIZE_BYTES, files: maxPhotos },

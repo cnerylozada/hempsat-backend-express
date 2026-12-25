@@ -1,15 +1,35 @@
 import { z } from "zod";
+import {
+  isoDatetime,
+  jsonField,
+  withBurningRules,
+  withFertilizerRules,
+} from "../utils";
 
-// Schemas shared by the start (practices) and check-in forms of every practice type.
+// The land and what is done on it: shared by the farm, area, practice and check-in forms.
 
-// multipart/form-data sends every field as a string, so sub-forms arrive as JSON text
-export const jsonField = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(
-    (value) => (typeof value === "string" ? JSON.parse(value) : value),
-    schema,
-  );
+export const boundariesSchema = jsonField(
+  z
+    .array(
+      z.object({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+      }),
+    )
+    .min(3),
+);
 
-export const isoDatetime = z.iso.datetime({ offset: true });
+// same list for areas.crop and practices.crop (text columns, validated here)
+export const cropSchema = z.enum([
+  "hemp",
+  "maize",
+  "beans",
+  "potato",
+  "quinoa",
+  "coffee",
+  "cacao",
+  "fallow",
+]);
 
 export const coverageLevel = z.enum(["all", "about_half", "small_part"]);
 
@@ -24,15 +44,6 @@ const fertilizerFields = {
   amountInKg: z.number().positive(),
   other: z.string().optional(),
 };
-export const withFertilizerRules = <
-  T extends z.ZodType<{ type: string; other?: string | undefined }>,
->(
-  schema: T,
-) =>
-  schema.refine((f) => (f.type === "other") === (f.other !== undefined), {
-    message: "Product name (other) is required when the fertilizer is other, and only then",
-    path: ["other"],
-  });
 export const fertilizerSchema = withFertilizerRules(z.object(fertilizerFields));
 
 const burningFields = {
@@ -40,15 +51,6 @@ const burningFields = {
   other: z.string().optional(),
   area: coverageLevel,
 };
-export const withBurningRules = <
-  T extends z.ZodType<{ material: string; other?: string | undefined }>,
->(
-  schema: T,
-) =>
-  schema.refine((b) => (b.material === "other") === (b.other !== undefined), {
-    message: "Say what was burned (other) when the material is other, and only then",
-    path: ["other"],
-  });
 export const burningSchema = withBurningRules(z.object(burningFields));
 
 export const tillageWithDateSchema = tillageSchema.extend({ at: isoDatetime });

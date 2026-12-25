@@ -12,6 +12,8 @@ import {
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { photosUpload } from "../libs/multer";
 
+const MAX_PRACTICE_PHOTOS = 10;
+
 const router = Router();
 
 router.get("/practices/:areaId", authMiddleware, getPracticeListByAreaId);
@@ -23,7 +25,7 @@ router.get(
 router.post(
   "/practices/:areaId/mulching",
   authMiddleware,
-  photosUpload(),
+  photosUpload(MAX_PRACTICE_PHOTOS),
   createMulchingPractice,
 );
 
@@ -35,7 +37,7 @@ router.get(
 router.post(
   "/practices/:areaId/organic-amendments",
   authMiddleware,
-  photosUpload(),
+  photosUpload(MAX_PRACTICE_PHOTOS),
   createOrganicAmendmentsPractice,
 );
 
@@ -43,7 +45,7 @@ router.post(
 router.post(
   "/practices/:areaId/:practiceId/closure",
   authMiddleware,
-  photosUpload(),
+  photosUpload(MAX_PRACTICE_PHOTOS),
   createPracticeClosure,
 );
 

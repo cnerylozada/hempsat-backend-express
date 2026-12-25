@@ -3,11 +3,10 @@ import {
   burningWithDateSchema,
   coverageLevel,
   fertilizerWithDateSchema,
-  isoDatetime,
-  jsonField,
   tillageWithDateSchema,
-} from "../../commons/schemas";
-import { addAmendmentRules, amendmentInputFields } from "../../commons/amendment-schemas";
+} from "../../commons/land-schemas";
+import { amendmentInputFields } from "../../commons/amendment-schemas";
+import { addAmendmentRules, isoDatetime, jsonField } from "../../utils";
 
 export const createOrganicAmendmentsCheckInSchema = z
   .object({
@@ -30,8 +29,18 @@ export const createOrganicAmendmentsCheckInSchema = z
     burning: jsonField(burningWithDateSchema).optional(),
   })
   .superRefine((c, ctx) => {
-    const added = [c.amendmentAddedAt, c.amendmentType, c.moisture, c.source, c.amendmentAmountInKg, c.coverage];
-    if (added.some((v) => v === undefined) && added.some((v) => v !== undefined)) {
+    const added = [
+      c.amendmentAddedAt,
+      c.amendmentType,
+      c.moisture,
+      c.source,
+      c.amendmentAmountInKg,
+      c.coverage,
+    ];
+    if (
+      added.some((v) => v === undefined) &&
+      added.some((v) => v !== undefined)
+    ) {
       ctx.addIssue({
         code: "custom",
         message:

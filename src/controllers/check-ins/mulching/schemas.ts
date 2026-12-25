@@ -3,11 +3,10 @@ import {
   burningWithDateSchema,
   coverageLevel,
   fertilizerWithDateSchema,
-  isoDatetime,
-  jsonField,
   tillageWithDateSchema,
-} from "../../commons/schemas";
+} from "../../commons/land-schemas";
 import { mulchInputFields } from "../../commons/mulching-schemas";
+import { isoDatetime, jsonField } from "../../utils";
 
 export const createMulchingCheckInSchema = z
   .object({
@@ -29,25 +28,37 @@ export const createMulchingCheckInSchema = z
     burning: jsonField(burningWithDateSchema).optional(),
   })
   .superRefine((c, ctx) => {
-    const added = [c.mulchAddedAt, c.material, c.materialState, c.source, c.mulchAmountInKg];
-    if (added.some((v) => v === undefined) && added.some((v) => v !== undefined)) {
+    const added = [
+      c.mulchAddedAt,
+      c.material,
+      c.materialState,
+      c.source,
+      c.mulchAmountInKg,
+    ];
+    if (
+      added.some((v) => v === undefined) &&
+      added.some((v) => v !== undefined)
+    ) {
       ctx.addIssue({
         code: "custom",
-        message: "Send mulchAddedAt, material, materialState, source and mulchAmountInKg together, or none",
+        message:
+          "Send mulchAddedAt, material, materialState, source and mulchAmountInKg together, or none",
         path: ["mulchAddedAt"],
       });
     }
     if ((c.material === "other") !== (c.materialOther !== undefined)) {
       ctx.addIssue({
         code: "custom",
-        message: "materialOther is required when the material is other, and only then",
+        message:
+          "materialOther is required when the material is other, and only then",
         path: ["materialOther"],
       });
     }
     if ((c.source === "brought_in") !== (c.sourceDescription !== undefined)) {
       ctx.addIssue({
         code: "custom",
-        message: "sourceDescription is required when the mulch was brought in, and only then",
+        message:
+          "sourceDescription is required when the mulch was brought in, and only then",
         path: ["sourceDescription"],
       });
     }

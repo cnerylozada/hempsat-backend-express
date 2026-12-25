@@ -14,23 +14,3 @@ export const mulchInputFields = {
   sourceDescription: z.string().optional(),
   mulchAmountInKg: z.coerce.number().positive(),
 };
-
-export const withMulchInputRules = <
-  T extends z.ZodType<{
-    material: string;
-    materialOther?: string | undefined;
-    source: string;
-    sourceDescription?: string | undefined;
-  }>,
->(
-  schema: T,
-) =>
-  schema
-    .refine((m) => (m.material === "other") === (m.materialOther !== undefined), {
-      message: "materialOther is required when the material is other, and only then",
-      path: ["materialOther"],
-    })
-    .refine((m) => (m.source === "brought_in") === (m.sourceDescription !== undefined), {
-      message: "sourceDescription is required when the mulch was brought in, and only then",
-      path: ["sourceDescription"],
-    });

@@ -1,15 +1,14 @@
 import { z } from "zod";
-import { cropSchema } from "../utils";
 import {
+  cropSchema,
   burningSchema,
   burningWithDateSchema,
   fertilizerSchema,
   fertilizerWithDateSchema,
-  isoDatetime,
-  jsonField,
   tillageSchema,
   tillageWithDateSchema,
-} from "../commons/schemas";
+} from "../commons/land-schemas";
+import { isoDatetime, jsonField } from "../utils";
 
 export const baselineFields = {
   crop: cropSchema,
@@ -24,7 +23,12 @@ export const baselineFields = {
 export const createPracticeClosureSchema = z
   .object({
     finishedAt: isoDatetime, // also the date of the closing check-in
-    endReason: z.enum(["season_finished", "crop_failed", "switching", "cannot_continue"]),
+    endReason: z.enum([
+      "season_finished",
+      "crop_failed",
+      "switching",
+      "cannot_continue",
+    ]),
     // "Did you harvest?": filled = yes, both omitted = no
     harvestAt: isoDatetime.optional(),
     harvestAmountInKg: z.coerce.number().positive().optional(),
