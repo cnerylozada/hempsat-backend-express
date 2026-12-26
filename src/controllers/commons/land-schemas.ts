@@ -1,9 +1,9 @@
 import { z } from "zod";
 import {
-  pastDatetime,
+  addBurningRules,
+  addFertilizerRules,
   jsonField,
-  withBurningRules,
-  withFertilizerRules,
+  pastDatetime,
 } from "../utils";
 
 // The land and what is done on it: shared by the farm, area, practice and check-in forms.
@@ -44,19 +44,23 @@ const fertilizerFields = {
   amountInKg: z.number().positive(),
   other: z.string().optional(),
 };
-export const fertilizerSchema = withFertilizerRules(z.object(fertilizerFields));
+export const fertilizerSchema = z
+  .object(fertilizerFields)
+  .superRefine(addFertilizerRules);
 
 const burningFields = {
   material: z.enum(["crop_residue", "weeds_or_brush", "other"]),
   other: z.string().optional(),
   area: coverageLevel,
 };
-export const burningSchema = withBurningRules(z.object(burningFields));
+export const burningSchema = z
+  .object(burningFields)
+  .superRefine(addBurningRules);
 
 export const tillageWithDateSchema = tillageSchema.extend({ at: pastDatetime });
-export const fertilizerWithDateSchema = withFertilizerRules(
-  z.object({ ...fertilizerFields, at: pastDatetime }),
-);
-export const burningWithDateSchema = withBurningRules(
-  z.object({ ...burningFields, at: pastDatetime }),
-);
+export const fertilizerWithDateSchema = z
+  .object({ ...fertilizerFields, at: pastDatetime })
+  .superRefine(addFertilizerRules);
+export const burningWithDateSchema = z
+  .object({ ...burningFields, at: pastDatetime })
+  .superRefine(addBurningRules);

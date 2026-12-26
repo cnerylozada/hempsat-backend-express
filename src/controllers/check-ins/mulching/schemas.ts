@@ -6,7 +6,12 @@ import {
   tillageWithDateSchema,
 } from "../../commons/land-schemas";
 import { mulchInputFields } from "../../commons/mulching-schemas";
-import { pastDatetime, jsonField } from "../../utils";
+import {
+  addMulchRules,
+  addNotAfterRules,
+  jsonField,
+  pastDatetime,
+} from "../../utils";
 
 export const createMulchingCheckInSchema = z
   .object({
@@ -46,39 +51,17 @@ export const createMulchingCheckInSchema = z
         path: ["mulchAddedAt"],
       });
     }
-    if ((c.material === "other") !== (c.materialOther !== undefined)) {
-      ctx.addIssue({
-        code: "custom",
-        message:
-          "materialOther is required when the material is other, and only then",
-        path: ["materialOther"],
-      });
-    }
-    if ((c.source === "brought_in") !== (c.sourceDescription !== undefined)) {
-      ctx.addIssue({
-        code: "custom",
-        message:
-          "sourceDescription is required when the mulch was brought in, and only then",
-        path: ["sourceDescription"],
-      });
-    }
-  })
-  .superRefine((c, ctx) => {
-    // nothing can be reported as happening after the day of the check-in; the error names the field
-    const events: [string[], string | undefined][] = [
-      [["plantedAt"], c.plantedAt],
-      [["mulchAddedAt"], c.mulchAddedAt],
-      [["tillage", "at"], c.tillage?.at],
-      [["fertilizer", "at"], c.fertilizer?.at],
-      [["burning", "at"], c.burning?.at],
-    ];
-    for (const [path, at] of events) {
-      if (at && Date.parse(at) > Date.parse(c.checkedAt)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `${path.join(".")} can't be after the check-in date (checkedAt)`,
-          path,
-        });
-      }
-    }
+    addMulchRules(c, ctx);
+    addNotAfterRules(
+      {
+        plantedAt: c.plantedAt,
+        mulchAddedAt: c.mulchAddedAt,
+        "tillage.at": c.tillage?.at,
+        "fertilizer.at": c.fertilizer?.at,
+        "burning.at": c.burning?.at,
+      },
+      c.checkedAt,
+      "the check-in date (checkedAt)",
+      ctx,
+    );
   });

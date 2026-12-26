@@ -41,7 +41,6 @@ router.post(
   createOrganicAmendmentsPractice,
 );
 
-// same screen for every practice type
 router.post(
   "/practices/:areaId/:practiceId/closure",
   authMiddleware,

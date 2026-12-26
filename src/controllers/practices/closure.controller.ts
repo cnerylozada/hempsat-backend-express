@@ -95,12 +95,9 @@ export const createPracticeClosure = async (
         res.status(404).json({ error: "Practice not found in this area" });
         return;
       }
-      // P0001: finished, dates in the future / before the last check-in or the start
+      // P0001: dates that don't fit the practice (before the start, the last check-in or the planting)
       if (error.code === "P0001") {
-        const finished = error.message.includes("is finished");
-        res
-          .status(finished ? 409 : 400)
-          .json({ error: finished ? "This practice is finished" : error.message });
+        res.status(400).json({ error: error.message });
         return;
       }
       res.status(500).json({ error: "Failed to finish the practice" });

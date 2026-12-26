@@ -93,13 +93,17 @@ export const createMulchingCheckIn = async (
     // the practice must be a mulching practice of this area (RLS hides other users' practices)
     const { data: practice } = await supabase
       .from("mulching_practices")
-      .select("practice_id, practices!inner (area_id)")
+      .select("practice_id, practices!inner (area_id, finished_at)")
       .eq("practice_id", practiceId)
       .eq("practices.area_id", areaId)
       .maybeSingle();
 
     if (!practice) {
       res.status(404).json({ error: "Mulching practice not found in this area" });
+      return;
+    }
+    if (practice.practices.finished_at) {
+      res.status(409).json({ error: "This practice is finished" });
       return;
     }
 
@@ -154,14 +158,9 @@ export const createMulchingCheckIn = async (
     );
 
     if (insertError) {
-      // P0001: the check-in triggers (finished practice, before the start, already planted)
+      // P0001: the check-in triggers (dates that don't fit the practice, already planted)
       if (insertError.code === "P0001") {
-        const finished = insertError.message.includes("is finished");
-        res
-          .status(finished ? 409 : 400)
-          .json({
-            error: finished ? "This practice is finished" : insertError.message,
-          });
+        res.status(400).json({ error: insertError.message });
         return;
       }
       res.status(500).json({ error: "Failed to save the check-in" });

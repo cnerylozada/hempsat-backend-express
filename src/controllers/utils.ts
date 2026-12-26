@@ -21,45 +21,66 @@ export const pastDatetime = z.iso
     message: "The date can't be in the future",
   });
 
-export const withFertilizerRules = <
-  T extends z.ZodType<{ type: string; other?: string | undefined }>,
->(
-  schema: T,
-) =>
-  schema.refine((f) => (f.type === "other") === (f.other !== undefined), {
-    message: "Product name (other) is required when the fertilizer is other, and only then",
-    path: ["other"],
-  });
+// Nothing can happen after the day being reported. Keys are the field paths ("tillage.at"), so the error names the field.
+export const addNotAfterRules = (
+  dates: Record<string, string | undefined>,
+  limit: string,
+  limitName: string,
+  ctx: z.RefinementCtx,
+) => {
+  for (const [field, at] of Object.entries(dates)) {
+    if (at && Date.parse(at) > Date.parse(limit)) {
+      ctx.addIssue({
+        code: "custom",
+        message: `${field} can't be after ${limitName}`,
+        path: field.split("."),
+      });
+    }
+  }
+};
 
-export const withBurningRules = <
-  T extends z.ZodType<{ material: string; other?: string | undefined }>,
->(
-  schema: T,
-) =>
-  schema.refine((b) => (b.material === "other") === (b.other !== undefined), {
-    message: "Say what was burned (other) when the material is other, and only then",
-    path: ["other"],
-  });
+// A follow-up field is required when its option is picked, and rejected otherwise
+const requiredOnlyWhen = (
+  picked: boolean,
+  value: string | undefined,
+  field: string,
+  message: string,
+  ctx: z.RefinementCtx,
+) => {
+  if (picked !== (value !== undefined)) {
+    ctx.addIssue({ code: "custom", message, path: [field] });
+  }
+};
 
-export const withMulchInputRules = <
-  T extends z.ZodType<{
-    material: string;
-    materialOther?: string | undefined;
-    source: string;
-    sourceDescription?: string | undefined;
-  }>,
->(
-  schema: T,
-) =>
-  schema
-    .refine((m) => (m.material === "other") === (m.materialOther !== undefined), {
-      message: "materialOther is required when the material is other, and only then",
-      path: ["materialOther"],
-    })
-    .refine((m) => (m.source === "brought_in") === (m.sourceDescription !== undefined), {
-      message: "sourceDescription is required when the mulch was brought in, and only then",
-      path: ["sourceDescription"],
-    });
+export const addFertilizerRules = (
+  f: { type: string; other?: string | undefined },
+  ctx: z.RefinementCtx,
+) => {
+  requiredOnlyWhen(f.type === "other", f.other, "other",
+    "Product name (other) is required when the fertilizer is other, and only then", ctx);
+};
+
+export const addBurningRules = (
+  b: { material: string; other?: string | undefined },
+  ctx: z.RefinementCtx,
+) => {
+  requiredOnlyWhen(b.material === "other", b.other, "other",
+    "Say what was burned (other) when the material is other, and only then", ctx);
+};
+
+type MulchShape = {
+  material?: string | undefined;
+  materialOther?: string | undefined;
+  source?: string | undefined;
+  sourceDescription?: string | undefined;
+};
+
+export const addMulchRules = (m: MulchShape, ctx: z.RefinementCtx) => {
+  requiredOnlyWhen(m.material === "other", m.materialOther, "materialOther",
+    "materialOther is required when the material is other, and only then", ctx);
+  requiredOnlyWhen(m.source === "brought_in", m.sourceDescription, "sourceDescription",
+    "sourceDescription is required when the mulch was brought in, and only then", ctx);
+};
 
 type AmendmentShape = {
   amendmentType?: string | undefined;
@@ -70,19 +91,13 @@ type AmendmentShape = {
   sourceDescription?: string | undefined;
 };
 
-// "iff" rules: a follow-up field is required when its option is picked, and rejected otherwise
 export const addAmendmentRules = (a: AmendmentShape, ctx: z.RefinementCtx) => {
-  const iff = (on: boolean, value: unknown, path: string, message: string) => {
-    if (on !== (value !== undefined)) {
-      ctx.addIssue({ code: "custom", message, path: [path] });
-    }
-  };
-  iff(a.amendmentType === "other", a.amendmentOther, "amendmentOther",
-    "amendmentOther is required when the amendment is other, and only then");
-  iff(a.amendmentType === "manure", a.manureAnimal, "manureAnimal",
-    "manureAnimal is required when the amendment is manure, and only then");
-  iff(a.manureAnimal === "other", a.manureAnimalOther, "manureAnimalOther",
-    "manureAnimalOther is required when the animal is other, and only then");
-  iff(a.source === "brought_in", a.sourceDescription, "sourceDescription",
-    "sourceDescription is required when it was brought in, and only then");
+  requiredOnlyWhen(a.amendmentType === "other", a.amendmentOther, "amendmentOther",
+    "amendmentOther is required when the amendment is other, and only then", ctx);
+  requiredOnlyWhen(a.amendmentType === "manure", a.manureAnimal, "manureAnimal",
+    "manureAnimal is required when the amendment is manure, and only then", ctx);
+  requiredOnlyWhen(a.manureAnimal === "other", a.manureAnimalOther, "manureAnimalOther",
+    "manureAnimalOther is required when the animal is other, and only then", ctx);
+  requiredOnlyWhen(a.source === "brought_in", a.sourceDescription, "sourceDescription",
+    "sourceDescription is required when it was brought in, and only then", ctx);
 };

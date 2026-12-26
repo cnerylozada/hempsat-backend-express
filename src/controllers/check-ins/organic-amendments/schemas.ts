@@ -6,7 +6,12 @@ import {
   tillageWithDateSchema,
 } from "../../commons/land-schemas";
 import { amendmentInputFields } from "../../commons/amendment-schemas";
-import { addAmendmentRules, pastDatetime, jsonField } from "../../utils";
+import {
+  addAmendmentRules,
+  addNotAfterRules,
+  jsonField,
+  pastDatetime,
+} from "../../utils";
 
 export const createOrganicAmendmentsCheckInSchema = z
   .object({
@@ -49,23 +54,16 @@ export const createOrganicAmendmentsCheckInSchema = z
       });
     }
     addAmendmentRules(c, ctx);
-  })
-  .superRefine((c, ctx) => {
-    // nothing can be reported as happening after the day of the check-in; the error names the field
-    const events: [string[], string | undefined][] = [
-      [["plantedAt"], c.plantedAt],
-      [["amendmentAddedAt"], c.amendmentAddedAt],
-      [["tillage", "at"], c.tillage?.at],
-      [["fertilizer", "at"], c.fertilizer?.at],
-      [["burning", "at"], c.burning?.at],
-    ];
-    for (const [path, at] of events) {
-      if (at && Date.parse(at) > Date.parse(c.checkedAt)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `${path.join(".")} can't be after the check-in date (checkedAt)`,
-          path,
-        });
-      }
-    }
+    addNotAfterRules(
+      {
+        plantedAt: c.plantedAt,
+        amendmentAddedAt: c.amendmentAddedAt,
+        "tillage.at": c.tillage?.at,
+        "fertilizer.at": c.fertilizer?.at,
+        "burning.at": c.burning?.at,
+      },
+      c.checkedAt,
+      "the check-in date (checkedAt)",
+      ctx,
+    );
   });

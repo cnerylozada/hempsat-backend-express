@@ -8,7 +8,7 @@ import {
   tillageSchema,
   tillageWithDateSchema,
 } from "../commons/land-schemas";
-import { pastDatetime, jsonField } from "../utils";
+import { addNotAfterRules, jsonField, pastDatetime } from "../utils";
 
 export const baselineFields = {
   crop: cropSchema,
@@ -44,19 +44,15 @@ export const createPracticeClosureSchema = z
         path: ["harvestAt"],
       });
     }
-    const events: [string[], string | undefined][] = [
-      [["harvestAt"], c.harvestAt],
-      [["tillage", "at"], c.tillage?.at],
-      [["fertilizer", "at"], c.fertilizer?.at],
-      [["burning", "at"], c.burning?.at],
-    ];
-    for (const [path, at] of events) {
-      if (at && Date.parse(at) > Date.parse(c.finishedAt)) {
-        ctx.addIssue({
-          code: "custom",
-          message: `${path.join(".")} can't be after the end date (finishedAt)`,
-          path,
-        });
-      }
-    }
+    addNotAfterRules(
+      {
+        harvestAt: c.harvestAt,
+        "tillage.at": c.tillage?.at,
+        "fertilizer.at": c.fertilizer?.at,
+        "burning.at": c.burning?.at,
+      },
+      c.finishedAt,
+      "the end date (finishedAt)",
+      ctx,
+    );
   });
