@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  isoDatetime,
+  pastDatetime,
   jsonField,
   withBurningRules,
   withFertilizerRules,
@@ -53,10 +53,10 @@ const burningFields = {
 };
 export const burningSchema = withBurningRules(z.object(burningFields));
 
-export const tillageWithDateSchema = tillageSchema.extend({ at: isoDatetime });
+export const tillageWithDateSchema = tillageSchema.extend({ at: pastDatetime });
 export const fertilizerWithDateSchema = withFertilizerRules(
-  z.object({ ...fertilizerFields, at: isoDatetime }),
+  z.object({ ...fertilizerFields, at: pastDatetime }),
 );
 export const burningWithDateSchema = withBurningRules(
-  z.object({ ...burningFields, at: isoDatetime }),
+  z.object({ ...burningFields, at: pastDatetime }),
 );

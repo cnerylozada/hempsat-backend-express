@@ -8,11 +8,11 @@ import {
   tillageSchema,
   tillageWithDateSchema,
 } from "../commons/land-schemas";
-import { isoDatetime, jsonField } from "../utils";
+import { pastDatetime, jsonField } from "../utils";
 
 export const baselineFields = {
   crop: cropSchema,
-  plantedAt: isoDatetime.optional(),
+  plantedAt: pastDatetime.optional(),
   tillage: jsonField(tillageSchema).optional(),
   fertilizer: jsonField(fertilizerSchema).optional(),
   burning: jsonField(burningSchema).optional(),
@@ -22,7 +22,7 @@ export const baselineFields = {
 // Planting isn't asked: the practice is ending.
 export const createPracticeClosureSchema = z
   .object({
-    finishedAt: isoDatetime, // also the date of the closing check-in
+    finishedAt: pastDatetime, // also the date of the closing check-in
     endReason: z.enum([
       "season_finished",
       "crop_failed",
@@ -30,7 +30,7 @@ export const createPracticeClosureSchema = z
       "cannot_continue",
     ]),
     // "Did you harvest?": filled = yes, both omitted = no
-    harvestAt: isoDatetime.optional(),
+    harvestAt: pastDatetime.optional(),
     harvestAmountInKg: z.coerce.number().positive().optional(),
     tillage: jsonField(tillageWithDateSchema).optional(),
     fertilizer: jsonField(fertilizerWithDateSchema).optional(),

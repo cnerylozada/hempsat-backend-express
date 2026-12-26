@@ -6,15 +6,15 @@ import {
   tillageWithDateSchema,
 } from "../../commons/land-schemas";
 import { mulchInputFields } from "../../commons/mulching-schemas";
-import { isoDatetime, jsonField } from "../../utils";
+import { pastDatetime, jsonField } from "../../utils";
 
 export const createMulchingCheckInSchema = z
   .object({
-    checkedAt: isoDatetime,
+    checkedAt: pastDatetime,
     // How much of the area is covered now; omitted = none left (the mulch can be gone entirely, unlike the start)
     mulchRemaining: coverageLevel.optional(),
     // "Did you add more mulch?" (app asks Yes/No): filled = yes, all omitted = no mulch added
-    mulchAddedAt: isoDatetime.optional(),
+    mulchAddedAt: pastDatetime.optional(),
     material: mulchInputFields.material.optional(),
     materialOther: mulchInputFields.materialOther,
     materialState: mulchInputFields.materialState.optional(),
@@ -22,7 +22,7 @@ export const createMulchingCheckInSchema = z
     sourceDescription: mulchInputFields.sourceDescription,
     mulchAmountInKg: mulchInputFields.mulchAmountInKg.optional(),
     // "Since your last check-in": the same questions in every practice's check-in
-    plantedAt: isoDatetime.optional(),
+    plantedAt: pastDatetime.optional(),
     tillage: jsonField(tillageWithDateSchema).optional(),
     fertilizer: jsonField(fertilizerWithDateSchema).optional(),
     burning: jsonField(burningWithDateSchema).optional(),

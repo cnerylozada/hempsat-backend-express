@@ -126,4 +126,4 @@ Private Supabase buckets (`areas_baseline_photos`, `practices_photos`, `check_in
 
 ## Known gaps
 
-Material values are guesses; records are not signed yet (the attestation signature was removed; it comes back with account abstraction); `planted_at` is not checked against `started_at` or future dates; cover crops have no endpoints yet.
+Material values are guesses; records are not signed yet (the attestation signature was removed; it comes back with account abstraction); cover crops have no endpoints yet.

@@ -31,7 +31,7 @@ Express + TypeScript 6, run with `tsx` (not `ts-node`). Flow: `src/index.ts` →
 - **Unique constraints** use `ALTER TABLE ... ADD CONSTRAINT ... UNIQUE (...)`, not `CREATE UNIQUE INDEX`.
 - **Multipart requests:** every field arrives as a string. JSON fields go through `jsonField` (or `boundariesSchema`), numbers through `z.coerce`, booleans through `z.stringbool()`. Optional fields are appended only when filled (never `""`/`null`), so schemas use `.optional()` and a missing key becomes `NULL` in the DB function.
 - **Naming:** the same thing has the same column name in every table (`crop`, `tillage_practice`, `boundaries`); add a prefix only to disambiguate (`tillage_area` vs `burn_area`). Request fields are the camelCase of the column. A response key that is a single column keeps its name; only grouped fields (`added`, `details`) get their own key.
-- **Dates:** `_at` suffix, `timestamptz`, ISO datetimes in requests.
+- **Dates:** `_at` suffix, `timestamptz`, ISO datetimes in requests, validated by `pastDatetime` (never in the future). `planted_at` can be before or after `started_at` (mulching before planting is normal).
 - **Area baseline:** one required question per credited action (table in README); `tillage_times` is required and stores `0` for "none" (then `tillage_area` is null; practices/check_ins use null for none); the fertilizer sub-form is conditional (app asks Yes/No; filled = yes, all null = no). Areas are cropland only. Don't add "unknown" enum values or nullable answers.
 - **Sub-forms:** no `*_used` booleans. A sub-form is "on" iff its columns are filled; CHECK constraints keep them filled together or all null.
 - **Parent/child tables ("table-per-type"):** the child has a composite FK `(practice_id, practice_type)` to the parent's `UNIQUE (id, type)`, with `practice_type` pinned by a CHECK. Parent and child rows are inserted atomically by a DB function (`create_mulching_practice`, `create_mulching_check_in`).
@@ -44,4 +44,4 @@ Express + TypeScript 6, run with `tsx` (not `ts-node`). Flow: `src/index.ts` →
 
 ## Known gaps
 
-Material values are guesses; no closure endpoint; records are not signed yet; `planted_at` not checked against `started_at` or future dates.
+Material values are guesses; no closure endpoint; records are not signed yet.

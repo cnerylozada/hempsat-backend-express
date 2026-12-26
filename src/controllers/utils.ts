@@ -4,12 +4,22 @@ import { z } from "zod";
 
 // multipart/form-data sends every field as a string, so JSON fields arrive as text
 export const jsonField = <T extends z.ZodType>(schema: T) =>
-  z.preprocess(
-    (value) => (typeof value === "string" ? JSON.parse(value) : value),
-    schema,
-  );
+  z.preprocess((value, ctx) => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      ctx.addIssue({ code: "custom", message: "Invalid JSON" });
+      return z.NEVER;
+    }
+  }, schema);
 
-export const isoDatetime = z.iso.datetime({ offset: true });
+// Every date the farmer reports is something that already happened, so it can't be in the future
+export const pastDatetime = z.iso
+  .datetime({ offset: true, abort: true })
+  .refine((value) => Date.parse(value) <= Date.now(), {
+    message: "The date can't be in the future",
+  });
 
 export const withFertilizerRules = <
   T extends z.ZodType<{ type: string; other?: string | undefined }>,

@@ -6,13 +6,13 @@ import {
   tillageWithDateSchema,
 } from "../../commons/land-schemas";
 import { amendmentInputFields } from "../../commons/amendment-schemas";
-import { addAmendmentRules, isoDatetime, jsonField } from "../../utils";
+import { addAmendmentRules, pastDatetime, jsonField } from "../../utils";
 
 export const createOrganicAmendmentsCheckInSchema = z
   .object({
-    checkedAt: isoDatetime,
+    checkedAt: pastDatetime,
     // "Did you apply more compost or manure?" (app asks Yes/No): filled = yes, all omitted = nothing applied
-    amendmentAddedAt: isoDatetime.optional(),
+    amendmentAddedAt: pastDatetime.optional(),
     amendmentType: amendmentInputFields.amendmentType.optional(),
     amendmentOther: amendmentInputFields.amendmentOther,
     manureAnimal: amendmentInputFields.manureAnimal,
@@ -23,7 +23,7 @@ export const createOrganicAmendmentsCheckInSchema = z
     amendmentAmountInKg: amendmentInputFields.amendmentAmountInKg.optional(),
     coverage: coverageLevel.optional(),
     // "Since your last check-in": the same questions in every practice's check-in
-    plantedAt: isoDatetime.optional(),
+    plantedAt: pastDatetime.optional(),
     tillage: jsonField(tillageWithDateSchema).optional(),
     fertilizer: jsonField(fertilizerWithDateSchema).optional(),
     burning: jsonField(burningWithDateSchema).optional(),
