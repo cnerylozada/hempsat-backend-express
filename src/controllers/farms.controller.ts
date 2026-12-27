@@ -3,6 +3,7 @@ import { z } from "zod";
 import { extractTitleDeedData } from "../services/title-deed.service";
 import { supabaseClient } from "../libs/supabase";
 import { boundariesSchema } from "./commons/land-schemas";
+import { issueMessage } from "./utils";
 
 const normalizeName = (name: string) =>
   name.toLowerCase().trim().split(/\s+/).sort().join(" ");
@@ -25,8 +26,8 @@ export const getFarmById = async (
       .eq("id", id)
       .single();
 
-    if (error || !farm) {
-      res.status(404).json({ error: "Farm not found" });
+    if (error) {
+      res.status(404).json({ error: `Farm not found: ${error.message}` });
       return;
     }
 
@@ -50,7 +51,7 @@ export const getMyFarmList = async (
       .order("created_at", { ascending: false });
 
     if (error) {
-      res.status(500).json({ error: "Failed to fetch farms" });
+      res.status(500).json({ error: error.message });
       return;
     }
 
@@ -69,7 +70,7 @@ export const registerFarm = async (
   const result = registerFarmSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -84,8 +85,8 @@ export const registerFarm = async (
       .eq("id", req.userId!)
       .single();
 
-    if (userError || !user) {
-      res.status(400).json({ error: "Error fetching users" });
+    if (userError) {
+      res.status(400).json({ error: `User not found: ${userError.message}` });
       return;
     }
 
@@ -133,7 +134,7 @@ export const registerFarm = async (
         res.status(409).json({ error: "This farm is already registered" });
         return;
       }
-      res.status(500).json({ error: "Failed to create farm" });
+      res.status(500).json({ error: error.message });
       return;
     }
 

@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { supabaseClient } from "../../../libs/supabase";
 import { uploadFilesToFolder } from "../../../libs/storage";
 import { registerMulchingCheckInSchema } from "./schemas";
+import { issueMessage } from "../../utils";
 
 const CHECK_INS_PHOTOS_BUCKET = "check_ins_photos";
 
@@ -28,7 +29,7 @@ export const getMulchingCheckInListByPracticeId = async (
       .eq("check_ins.practices.area_id", areaId);
 
     if (error) {
-      res.status(500).json({ error: "Failed to fetch check-ins" });
+      res.status(500).json({ error: error.message });
       return;
     }
 
@@ -74,7 +75,7 @@ export const registerMulchingCheckIn = async (
   const result = registerMulchingCheckInSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -95,7 +96,7 @@ export const registerMulchingCheckIn = async (
       .single();
 
     if (practiceError) {
-      res.status(404).json({ error: "Mulching practice not found in this area" });
+      res.status(404).json({ error: `Mulching practice not found in this area: ${practiceError.message}` });
       return;
     }
     if (data.practices.finished_at) {
@@ -150,12 +151,8 @@ export const registerMulchingCheckIn = async (
     );
 
     if (error) {
-      // P0001: the check-in triggers (dates that don't fit the practice, already planted)
-      if (error.code === "P0001") {
-        res.status(400).json({ error: error.message });
-        return;
-      }
-      res.status(500).json({ error: "Failed to save the check-in" });
+      // the DB says which date doesn't fit the practice, or that it was already planted
+      res.status(400).json({ error: error.message });
       return;
     }
 

@@ -41,9 +41,9 @@ const fetchSelfieVerification = async (selfieVerificationId: string) => {
 
 export const fetchKycData = async (
   inquiryId: string,
-): Promise<KycData | null> => {
-  const { ok, data } = await fetchInquiry(inquiryId);
-  if (!ok) return null;
+): Promise<KycData> => {
+  const { ok, status, data } = await fetchInquiry(inquiryId);
+  if (!ok) throw new Error(`Failed to fetch the KYC inquiry ${inquiryId}: Persona answered ${status}`);
 
   const fields = data.data.attributes.fields;
   const verifications = data.data.relationships.verifications.data;

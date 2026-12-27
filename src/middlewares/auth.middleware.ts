@@ -19,7 +19,7 @@ export const authMiddleware = async (
 ): Promise<void> => {
   const token = req.headers.authorization?.split(" ")[1];
   if (!token) {
-    res.status(401).json({ error: "Unauthorized" });
+    res.status(401).json({ error: "Missing token, sign in first" });
     return;
   }
 
@@ -30,19 +30,19 @@ export const authMiddleware = async (
     ) as jwt.JwtPayload;
 
     if (!decoded.sub || !decoded.jti) {
-      res.status(401).json({ error: "Invalid token" });
+      res.status(401).json({ error: "Invalid token: it has no user (sub) or session (jti)" });
       return;
     }
 
-    const { data, error } = await supabaseClient(token)
+    const { error } = await supabaseClient(token)
       .from("sessions")
       .select("id")
       .eq("id", decoded.jti)
       .single();
 
-    if (!data || error) {
+    if (error) {
       res.status(401).json({
-        error: `Error fetching sessions`,
+        error: `Session not found, sign in again: ${error.message}`,
       });
       return;
     }

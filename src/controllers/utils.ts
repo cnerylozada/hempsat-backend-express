@@ -2,6 +2,10 @@ import { z } from "zod";
 
 // Helpers used to build the schemas: field parsers and "required only when" rules.
 
+// For result.error.flatten(): errors inside a sub-form also name the inner field ("tillage.times: ...")
+export const issueMessage = ({ path, message }: z.core.$ZodIssue) =>
+  path.length > 1 ? `${path.join(".")}: ${message}` : message;
+
 // multipart/form-data sends every field as a string, so JSON fields arrive as text
 export const jsonField = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value, ctx) => {
@@ -21,7 +25,7 @@ export const pastDatetime = z.iso
     message: "The date can't be in the future",
   });
 
-// Nothing can happen after the day being reported. Keys are the field paths ("tillage.at"), so the error names the field.
+// Nothing can happen after the day being reported. Keys are the field paths ("tillage.at").
 export const addNotAfterRules = (
   dates: Record<string, string | undefined>,
   limit: string,
@@ -32,7 +36,7 @@ export const addNotAfterRules = (
     if (at && Date.parse(at) > Date.parse(limit)) {
       ctx.addIssue({
         code: "custom",
-        message: `${field} can't be after ${limitName}`,
+        message: `Can't be after ${limitName}`,
         path: field.split("."),
       });
     }

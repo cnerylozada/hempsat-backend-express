@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import { supabaseClient } from "../libs/supabase";
 import { fetchKycData } from "../services/kyc.service";
+import { issueMessage } from "./utils";
 
 const updateUserIdentitySchema = z.object({
   inquiryId: z.string().min(1),
@@ -14,34 +15,29 @@ export const updateUserIdentity = async (
   const result = updateUserIdentitySchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      errors: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
 
   try {
     const kycData = await fetchKycData(result.data.inquiryId);
-    if (!kycData) {
-      res.status(404).json({ error: "Inquiry not found" });
-      return;
-    }
 
-    const { error, count } = await supabaseClient(req.token!)
+    const { error } = await supabaseClient(req.token!)
       .from("users")
-      .update(
-        {
-          national_id: kycData.identification_number,
-          first_name: kycData.name_first,
-          last_name: kycData.name_last,
-          inquiry_id: result.data.inquiryId,
-          avatar_url: kycData.center_photo_url,
-        },
-        { count: "exact" },
-      )
-      .eq("id", req.userId!);
+      .update({
+        national_id: kycData.identification_number,
+        first_name: kycData.name_first,
+        last_name: kycData.name_last,
+        inquiry_id: result.data.inquiryId,
+        avatar_url: kycData.center_photo_url,
+      })
+      .eq("id", req.userId!)
+      .select("id")
+      .single();
 
-    if (error || !count) {
-      res.status(404).json({ error: "Error updating users data" });
+    if (error) {
+      res.status(500).json({ error: error.message });
       return;
     }
 
@@ -64,8 +60,8 @@ export const getUserById = async (
       .eq("id", req.userId!)
       .single();
 
-    if (error || !user) {
-      res.status(404).json({ error: "Error fetching users" });
+    if (error) {
+      res.status(404).json({ error: `User not found: ${error.message}` });
       return;
     }
 

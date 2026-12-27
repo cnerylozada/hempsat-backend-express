@@ -4,6 +4,7 @@ import { supabaseClient } from "../../libs/supabase";
 import { getSignedUrlsInFolder, uploadFilesToFolder } from "../../libs/storage";
 import { updateSignatureSchema } from "../commons/signature-schemas";
 import { registerAreaSchema } from "./schemas";
+import { issueMessage } from "../utils";
 
 const AREAS_BASELINE_PHOTOS_BUCKET = "areas_baseline_photos";
 
@@ -26,7 +27,7 @@ export const getAreaListByFarmId = async (
       .order("created_at", { ascending: false });
 
     if (error) {
-      res.status(500).json({ error: "Failed to fetch areas" });
+      res.status(500).json({ error: error.message });
       return;
     }
 
@@ -55,8 +56,8 @@ export const getAreaById = async (
       .eq("id", areaId)
       .single();
 
-    if (error || !area) {
-      res.status(404).json({ error: "Area not found" });
+    if (error) {
+      res.status(404).json({ error: `Area not found: ${error.message}` });
       return;
     }
 
@@ -83,7 +84,7 @@ export const registerArea = async (
   const result = registerAreaSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -152,7 +153,7 @@ export const registerArea = async (
       .single();
 
     if (error) {
-      res.status(500).json({ error: "Failed to add area" });
+      res.status(500).json({ error: error.message });
       return;
     }
 
@@ -178,7 +179,7 @@ export const updateAreaSignature = async (
   const result = updateSignatureSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -195,7 +196,7 @@ export const updateAreaSignature = async (
       .single();
 
     if (error) {
-      res.status(404).json({ error: "Area not found or already signed" });
+      res.status(404).json({ error: `Area not found or already signed: ${error.message}` });
       return;
     }
 

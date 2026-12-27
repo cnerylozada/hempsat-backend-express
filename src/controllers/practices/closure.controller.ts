@@ -4,6 +4,7 @@ import { supabaseClient } from "../../libs/supabase";
 import { getSignedUrlsInFolder, uploadFilesToFolder } from "../../libs/storage";
 import { updateSignatureSchema } from "../commons/signature-schemas";
 import { registerPracticeClosureSchema } from "./schemas";
+import { issueMessage } from "../utils";
 
 const CHECK_INS_PHOTOS_BUCKET = "check_ins_photos";
 
@@ -33,7 +34,7 @@ export const getPracticeClosure = async (
       .single();
 
     if (error) {
-      res.status(404).json({ error: "Closure not found" });
+      res.status(404).json({ error: `Closure not found: ${error.message}` });
       return;
     }
 
@@ -68,7 +69,7 @@ export const registerPracticeClosure = async (
   const result = registerPracticeClosureSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -89,7 +90,7 @@ export const registerPracticeClosure = async (
       .single();
 
     if (practiceError) {
-      res.status(404).json({ error: "Practice not found or already finished" });
+      res.status(404).json({ error: `Practice not found or already finished: ${practiceError.message}` });
       return;
     }
 
@@ -150,7 +151,7 @@ export const registerPracticeClosure = async (
     if (selectError) {
       res
         .status(500)
-        .json({ error: "Practice finished, but failed to fetch its closure" });
+        .json({ error: `Practice finished, but failed to fetch its closure: ${selectError.message}` });
       return;
     }
 
@@ -178,7 +179,7 @@ export const updatePracticeClosureSignature = async (
   const result = updateSignatureSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -195,7 +196,7 @@ export const updatePracticeClosureSignature = async (
       .single();
 
     if (closureError) {
-      res.status(404).json({ error: "Closure not found" });
+      res.status(404).json({ error: `Closure not found: ${closureError.message}` });
       return;
     }
 
@@ -208,7 +209,7 @@ export const updatePracticeClosureSignature = async (
       .single();
 
     if (error) {
-      res.status(404).json({ error: "Closure not found or already signed" });
+      res.status(404).json({ error: `Closure not found or already signed: ${error.message}` });
       return;
     }
 

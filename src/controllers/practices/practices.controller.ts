@@ -17,7 +17,7 @@ export const getPracticeListByAreaId = async (
       .order("started_at", { ascending: false });
 
     if (error) {
-      res.status(500).json({ error: "Failed to fetch practices" });
+      res.status(500).json({ error: error.message });
       return;
     }
 

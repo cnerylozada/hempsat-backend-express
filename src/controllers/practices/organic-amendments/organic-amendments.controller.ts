@@ -7,6 +7,7 @@ import {
 } from "../../../libs/storage";
 import { PRACTICES_PHOTOS_BUCKET } from "../utils";
 import { registerOrganicAmendmentsPracticeSchema } from "./schemas";
+import { issueMessage } from "../../utils";
 
 export const getOrganicAmendmentsPracticeById = async (
   req: Request,
@@ -30,8 +31,8 @@ export const getOrganicAmendmentsPracticeById = async (
       .eq("practices.area_id", areaId)
       .single();
 
-    if (error || !data) {
-      res.status(404).json({ error: "Compost & manure practice not found in this area" });
+    if (error) {
+      res.status(404).json({ error: `Compost & manure practice not found in this area: ${error.message}` });
       return;
     }
 
@@ -60,7 +61,7 @@ export const registerOrganicAmendmentsPractice = async (
   const result = registerOrganicAmendmentsPracticeSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -127,7 +128,7 @@ export const registerOrganicAmendmentsPractice = async (
           .json({ error: "This area already has an active practice" });
         return;
       }
-      res.status(500).json({ error: "Failed to start compost & manure practice" });
+      res.status(500).json({ error: error.message });
       return;
     }
 

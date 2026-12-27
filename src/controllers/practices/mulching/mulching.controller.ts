@@ -7,6 +7,7 @@ import {
 } from "../../../libs/storage";
 import { PRACTICES_PHOTOS_BUCKET } from "../utils";
 import { registerMulchingPracticeSchema } from "./schemas";
+import { issueMessage } from "../../utils";
 
 export const getMulchingPracticeById = async (
   req: Request,
@@ -29,8 +30,8 @@ export const getMulchingPracticeById = async (
       .eq("practices.area_id", areaId)
       .single();
 
-    if (error || !data) {
-      res.status(404).json({ error: "Mulching practice not found in this area" });
+    if (error) {
+      res.status(404).json({ error: `Mulching practice not found in this area: ${error.message}` });
       return;
     }
 
@@ -59,7 +60,7 @@ export const registerMulchingPractice = async (
   const result = registerMulchingPracticeSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
-      error: result.error.flatten((issue) => issue.message).fieldErrors,
+      error: result.error.flatten(issueMessage).fieldErrors,
     });
     return;
   }
@@ -124,7 +125,7 @@ export const registerMulchingPractice = async (
           .json({ error: "This area already has an active practice" });
         return;
       }
-      res.status(500).json({ error: "Failed to start mulching practice" });
+      res.status(500).json({ error: error.message });
       return;
     }
 

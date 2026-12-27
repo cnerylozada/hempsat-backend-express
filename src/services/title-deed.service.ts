@@ -51,8 +51,9 @@ Extract the following fields and return as JSON only, no explanation:
   const text = raw.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "").trim();
   const data: TitleDeedData = JSON.parse(text);
 
-  if (!data.country || !data.owner_name || !data.location) {
-    throw new Error("The uploaded images do not appear to be a valid title deed");
+  const missing = (["country", "owner_name", "location"] as const).filter((field) => !data[field]);
+  if (missing.length) {
+    throw new Error(`The images don't look like a valid title deed, couldn't read: ${missing.join(", ")}`);
   }
 
   if (data.owner_id) {

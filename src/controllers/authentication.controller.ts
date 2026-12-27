@@ -7,6 +7,7 @@ import { sepolia } from "thirdweb/chains";
 import { thirdwebClient } from "../libs/thirdweb";
 import { supabaseAdminClient, supabaseClient } from "../libs/supabase";
 import { SIGNATURE_EXPIRY_SECONDS, TOKEN_EXPIRY_DAYS } from "../constants";
+import { issueMessage } from "./utils";
 
 const signInSchema = z.object({
   wallet: z.string().min(1),
@@ -26,7 +27,9 @@ const isSignatureExpired = (message: string) => {
 export const signIn = async (req: Request, res: Response) => {
   const result = signInSchema.safeParse(req.body);
   if (!result.success) {
-    res.status(400).json({ error: result.error.flatten().fieldErrors });
+    res
+      .status(400)
+      .json({ error: result.error.flatten(issueMessage).fieldErrors });
     return;
   }
 
@@ -39,23 +42,25 @@ export const signIn = async (req: Request, res: Response) => {
     chain: sepolia,
   });
 
-  if (!isValidSignature || isSignatureExpired(message)) {
+  if (!isValidSignature) {
     res.status(401).json({ error: "Invalid signature" });
+    return;
+  }
+  if (isSignatureExpired(message)) {
+    res.status(401).json({ error: "The signature expired, sign in again" });
     return;
   }
 
   // the user id (the JWT's sub) doesn't exist before the first sign-in, so these writes use the admin client.
   // The user is only created the first time (ignoreDuplicates): later sign-ins never overwrite smart_account.
   const admin = supabaseAdminClient();
-  const { error: upsertError } = await admin
-    .from("users")
-    .upsert(
-      {
-        wallet: wallet.toLowerCase(),
-        smart_account: smartAccount.toLowerCase(),
-      },
-      { onConflict: "wallet", ignoreDuplicates: true },
-    );
+  const { error: upsertError } = await admin.from("users").upsert(
+    {
+      wallet: wallet.toLowerCase(),
+      smart_account: smartAccount.toLowerCase(),
+    },
+    { onConflict: "wallet", ignoreDuplicates: true },
+  );
 
   const { data: user, error: userError } = await admin
     .from("users")
@@ -63,7 +68,7 @@ export const signIn = async (req: Request, res: Response) => {
     .eq("wallet", wallet.toLowerCase())
     .single();
 
-  if (upsertError || userError || !user) {
+  if (upsertError || userError) {
     res.status(500).json({ error: "Failed to create user" });
     return;
   }
@@ -112,7 +117,7 @@ export const signOut = async (req: Request, res: Response) => {
       .eq("id", req.jti!);
 
     if (error) {
-      res.status(500).json({ error: "Failed to sign out" });
+      res.status(500).json({ error: error.message });
       return;
     }
 
