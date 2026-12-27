@@ -68,10 +68,10 @@ Requests with photos are multipart: photos go in `photoList`, nested values (`bo
 
 Areas and closures are recorded on chain, so anyone can check that they weren't changed later:
 
-1. **Save:** the POST returns exactly the fields of the record's canonical template + `photoList`.
+1. **Save:** the POST returns the fields of the record's canonical template + `photoList`.
 2. **Record:** the frontend hashes them with the template and the photos' sha256, and the farmer's smart account records the hash on chain (`FarmRecords.record`).
 3. **Sign:** the PATCH saves the tx hash as `signature`, only once.
-4. **Verify:** the GET returns the same as the POST, so the hash can be rebuilt and compared.
+4. **Verify:** the GET returns at least the same as the POST (areas add `created_at`, which is not hashed), so the hash can be rebuilt and compared.
 
 A closure is hashed as its closing check-in (`check_ins`, whose `id` is the on-chain record id) with `practice_closures` as its child. Don't edit a template that is already in use: old hashes would stop matching.
 

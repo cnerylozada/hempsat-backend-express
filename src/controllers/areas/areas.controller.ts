@@ -9,7 +9,8 @@ import { issueMessage } from "../utils";
 const AREAS_BASELINE_PHOTOS_BUCKET = "areas_baseline_photos";
 
 // Exactly the fields of the "areas" canonical template (same order): what the frontend
-// hashes. The POST and the GET both return these + photoList, so a verify rebuilds the same hash.
+// hashes. The POST returns these + photoList; the GET returns the same and can add fields that are
+// not hashed (created_at), so a verify rebuilds the same hash.
 const AREA_CANONICAL_FIELDS =
   "id, farm_id, name, description, boundaries, crop, tillage_times, tillage_area, tillage_practice, months_under_practice, irrigated, residue_management, fertilizer_type, fertilizer_other, fertilizer_yearly_amount_in_kg, added_amendments, grew_cover_crops";
 
@@ -51,7 +52,7 @@ export const getAreaById = async (
 
     const { data: area, error } = await supabase
       .from("areas")
-      .select(AREA_CANONICAL_FIELDS)
+      .select(`${AREA_CANONICAL_FIELDS}, created_at`)
       .eq("farm_id", farmId)
       .eq("id", areaId)
       .single();
@@ -157,8 +158,6 @@ export const registerArea = async (
       return;
     }
 
-    // same response as getAreaById, as stored (jsonb and numeric normalized): the frontend hashes it with the
-    // "areas" canonical template, records it on chain, then sends the tx hash to updateAreaSignature
     res.status(201).json({ ...area, photoList });
   } catch (error) {
     const message =
@@ -196,7 +195,9 @@ export const updateAreaSignature = async (
       .single();
 
     if (error) {
-      res.status(404).json({ error: `Area not found or already signed: ${error.message}` });
+      res
+        .status(404)
+        .json({ error: `Area not found or already signed: ${error.message}` });
       return;
     }
 
