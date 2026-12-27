@@ -3,7 +3,8 @@ import multer from "multer";
 
 const ALLOWED_MIME_TYPES = ["image/jpeg", "image/png"];
 export const MIN_FILE_SIZE_BYTES = 50 * 1024; // 50 KB
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_FILE_SIZE_MB = 5;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 export const PHOTOS_FIELD = "photoList";
 
 const imageFileFilter: multer.Options["fileFilter"] = (_req, file, cb) => {
@@ -21,32 +22,23 @@ export const titleDeedUpload = (maxFiles: number) =>
     fileFilter: imageFileFilter,
   });
 
-// Upload errors answer 400 with a message that says what to fix (multer's own errors end up as a 500 page).
-// Sending more than maxPhotos files, or the wrong field name, are both LIMIT_UNEXPECTED_FILE.
-// The minimum (1) is checked in each controller.
+// 1 to maxPhotos photos are required. Anything wrong with them answers 400 with all the rules.
 export const photosUpload = (maxPhotos: number): RequestHandler => {
-  const photosArray = multer({
+  const upload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_FILE_SIZE_BYTES, files: maxPhotos },
+    limits: { fileSize: MAX_FILE_SIZE_BYTES },
     fileFilter: imageFileFilter,
   }).array(PHOTOS_FIELD, maxPhotos);
 
   return (req, res, next) => {
-    photosArray(req, res, (err: unknown) => {
-      if (!err) {
-        next();
+    upload(req, res, (err) => {
+      if (err || !req.files?.length) {
+        res.status(400).json({
+          error: `Send 1 to ${maxPhotos} JPG or PNG images of up to ${MAX_FILE_SIZE_MB} MB each in the "${PHOTOS_FIELD}" field`,
+        });
         return;
       }
-      if (err instanceof multer.MulterError) {
-        const messages: Record<string, string> = {
-          LIMIT_FILE_SIZE: `Each image must be at most ${MAX_FILE_SIZE_BYTES / 1024 / 1024} MB`,
-          LIMIT_FILE_COUNT: `At most ${maxPhotos} images are allowed`,
-          LIMIT_UNEXPECTED_FILE: `Send 1 to ${maxPhotos} images in the "${PHOTOS_FIELD}" field`,
-        };
-        res.status(400).json({ error: messages[err.code] ?? err.message });
-        return;
-      }
-      res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" });
+      next();
     });
   };
 };

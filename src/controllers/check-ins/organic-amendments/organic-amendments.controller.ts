@@ -83,11 +83,7 @@ export const registerOrganicAmendmentsCheckIn = async (
     return;
   }
 
-  const files = req.files as Express.Multer.File[] | undefined;
-  if (!files?.length) {
-    res.status(400).json({ error: "At least 1 image is required in the \"photoList\" field" });
-    return;
-  }
+  const files = req.files as Express.Multer.File[]; // at least 1, checked by photosUpload
 
   const { tillage, fertilizer, burning, ...form } = result.data;
 
@@ -95,18 +91,18 @@ export const registerOrganicAmendmentsCheckIn = async (
     const supabase = supabaseClient(req.token!);
 
     // the practice must be a compost & manure practice of this area (RLS hides other users' practices)
-    const { data: practice } = await supabase
+    const { data, error: practiceError } = await supabase
       .from("organic_amendments_practices")
       .select("practice_id, practices!inner (area_id, finished_at)")
       .eq("practice_id", practiceId)
       .eq("practices.area_id", areaId)
-      .maybeSingle();
+      .single();
 
-    if (!practice) {
+    if (practiceError) {
       res.status(404).json({ error: "Compost & manure practice not found in this area" });
       return;
     }
-    if (practice.practices.finished_at) {
+    if (data.practices.finished_at) {
       res.status(409).json({ error: "This practice is finished" });
       return;
     }

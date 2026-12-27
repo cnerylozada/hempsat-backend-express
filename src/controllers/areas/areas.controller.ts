@@ -104,11 +104,7 @@ export const registerArea = async (
     grewCoverCrops,
     irrigated,
   } = result.data;
-  const files = req.files as Express.Multer.File[] | undefined;
-  if (!files?.length) {
-    res.status(400).json({ error: "At least 1 image is required in the \"photoList\" field" });
-    return;
-  }
+  const files = req.files as Express.Multer.File[]; // at least 1, checked by photosUpload
 
   try {
     const supabase = supabaseClient(req.token!);
@@ -190,15 +186,15 @@ export const updateAreaSignature = async (
   try {
     const { signature } = result.data;
     // RLS only lets the owner update an unsigned area, so no row back = not theirs or already signed
-    const { data: area } = await supabaseClient(req.token!)
+    const { error } = await supabaseClient(req.token!)
       .from("areas")
       .update({ signature })
       .eq("id", areaId)
       .eq("farm_id", farmId)
       .select("id")
-      .maybeSingle();
+      .single();
 
-    if (!area) {
+    if (error) {
       res.status(404).json({ error: "Area not found or already signed" });
       return;
     }

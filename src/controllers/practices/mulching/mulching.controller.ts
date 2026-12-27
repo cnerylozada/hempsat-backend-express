@@ -64,11 +64,7 @@ export const registerMulchingPractice = async (
     return;
   }
 
-  const files = req.files as Express.Multer.File[] | undefined;
-  if (!files?.length) {
-    res.status(400).json({ error: "At least 1 image is required in the \"photoList\" field" });
-    return;
-  }
+  const files = req.files as Express.Multer.File[]; // at least 1, checked by photosUpload
 
   const { tillage, fertilizer, burning, ...form } = result.data;
 

@@ -116,7 +116,7 @@ export const registerFarm = async (
       }
     }
 
-    const { error: insertError } = await supabaseClient(req.token!)
+    const { error } = await supabaseClient(req.token!)
       .from("farms")
       .insert({
         name,
@@ -128,8 +128,8 @@ export const registerFarm = async (
         boundaries,
       });
 
-    if (insertError) {
-      if (insertError.code === "23505") {
+    if (error) {
+      if (error.code === "23505") {
         res.status(409).json({ error: "This farm is already registered" });
         return;
       }
