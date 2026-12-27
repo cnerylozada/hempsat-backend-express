@@ -136,6 +136,7 @@ export type Database = {
           planted_at: string | null
           practice_id: string
           practice_type: Database["public"]["Enums"]["practice_type"]
+          signature: string | null
           tillage_area: Database["public"]["Enums"]["coverage_level"] | null
           tillage_at: string | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
@@ -161,6 +162,7 @@ export type Database = {
           planted_at?: string | null
           practice_id: string
           practice_type: Database["public"]["Enums"]["practice_type"]
+          signature?: string | null
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_at?: string | null
           tillage_practice: Database["public"]["Enums"]["tillage_practice"]
@@ -185,6 +187,7 @@ export type Database = {
           planted_at?: string | null
           practice_id?: string
           practice_type?: Database["public"]["Enums"]["practice_type"]
+          signature?: string | null
           tillage_area?: Database["public"]["Enums"]["coverage_level"] | null
           tillage_at?: string | null
           tillage_practice?: Database["public"]["Enums"]["tillage_practice"]

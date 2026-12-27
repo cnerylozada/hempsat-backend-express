@@ -10,17 +10,16 @@ export const uploadFilesToFolder = async (
   folder: string,
   files: Express.Multer.File[],
 ) => {
-  const uploads = await Promise.all(
-    files.map((file) =>
-      supabase.storage
+  await Promise.all(
+    files.map(async (file) => {
+      const { error } = await supabase.storage
         .from(bucket)
         .upload(`${folder}/${file.originalname}`, file.buffer, {
           contentType: file.mimetype,
-        }),
-    ),
+        });
+      if (error) throw error;
+    }),
   );
-
-  return uploads.every(({ error }) => !error);
 };
 
 export const getSignedUrlsInFolder = async (

@@ -2,7 +2,8 @@ import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { supabaseClient } from "../../libs/supabase";
 import { getSignedUrlsInFolder, uploadFilesToFolder } from "../../libs/storage";
-import { registerAreaSchema, updateAreaSignatureSchema } from "./schemas";
+import { updateSignatureSchema } from "../commons/signature-schemas";
+import { registerAreaSchema } from "./schemas";
 
 const AREAS_BASELINE_PHOTOS_BUCKET = "areas_baseline_photos";
 
@@ -114,29 +115,25 @@ export const registerArea = async (
 
     // upload first, so an area never exists without its photos; if the insert
     // fails afterwards, the photos are left in a folder no area points to
-    const areaId = randomUUID();
+    const newAreaId = randomUUID();
 
-    const photosUploaded = await uploadFilesToFolder(
+    await uploadFilesToFolder(
       supabase,
       AREAS_BASELINE_PHOTOS_BUCKET,
-      `${req.userId}/${areaId}`,
+      `${req.userId}/${newAreaId}`,
       files,
     );
-    if (!photosUploaded) {
-      res.status(500).json({ error: "Failed to upload area photos" });
-      return;
-    }
 
     const photoList = await getSignedUrlsInFolder(
       supabase,
       AREAS_BASELINE_PHOTOS_BUCKET,
-      `${req.userId}/${areaId}`,
+      `${req.userId}/${newAreaId}`,
     );
 
-    const { data: area, error: insertError } = await supabase
+    const { data: area, error } = await supabase
       .from("areas")
       .insert({
-        id: areaId,
+        id: newAreaId,
         name,
         boundaries,
         description,
@@ -158,7 +155,7 @@ export const registerArea = async (
       .select(AREA_CANONICAL_FIELDS)
       .single();
 
-    if (insertError || !area) {
+    if (error) {
       res.status(500).json({ error: "Failed to add area" });
       return;
     }
@@ -182,7 +179,7 @@ export const updateAreaSignature = async (
   const farmId = req.params.farmId as string;
   const areaId = req.params.areaId as string;
 
-  const result = updateAreaSignatureSchema.safeParse(req.body);
+  const result = updateSignatureSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
       error: result.error.flatten((issue) => issue.message).fieldErrors,
@@ -193,7 +190,7 @@ export const updateAreaSignature = async (
   try {
     const { signature } = result.data;
     // RLS only lets the owner update an unsigned area, so no row back = not theirs or already signed
-    const { data: area, error } = await supabaseClient(req.token!)
+    const { data: area } = await supabaseClient(req.token!)
       .from("areas")
       .update({ signature })
       .eq("id", areaId)
@@ -201,10 +198,6 @@ export const updateAreaSignature = async (
       .select("id")
       .maybeSingle();
 
-    if (error) {
-      res.status(500).json({ error: "Failed to update the area signature" });
-      return;
-    }
     if (!area) {
       res.status(404).json({ error: "Area not found or already signed" });
       return;

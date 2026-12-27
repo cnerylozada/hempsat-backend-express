@@ -13,7 +13,7 @@ import {
   pastDatetime,
 } from "../../utils";
 
-export const createMulchingCheckInSchema = z
+export const registerMulchingCheckInSchema = z
   .object({
     checkedAt: pastDatetime,
     // How much of the area is covered now; omitted = none left (the mulch can be gone entirely, unlike the start)

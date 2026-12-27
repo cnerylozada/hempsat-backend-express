@@ -20,7 +20,7 @@ export const baselineFields = {
 
 // Same screen for every practice type: "How it ended" + "Since your last check-in" (+ photos).
 // Planting isn't asked: the practice is ending.
-export const createPracticeClosureSchema = z
+export const registerPracticeClosureSchema = z
   .object({
     finishedAt: pastDatetime, // also the date of the closing check-in
     endReason: z.enum([

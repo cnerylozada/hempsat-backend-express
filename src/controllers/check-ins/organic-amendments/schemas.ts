@@ -13,7 +13,7 @@ import {
   pastDatetime,
 } from "../../utils";
 
-export const createOrganicAmendmentsCheckInSchema = z
+export const registerOrganicAmendmentsCheckInSchema = z
   .object({
     checkedAt: pastDatetime,
     // "Did you apply more compost or manure?" (app asks Yes/No): filled = yes, all omitted = nothing applied

@@ -6,7 +6,7 @@ import {
   uploadFilesToFolder,
 } from "../../../libs/storage";
 import { PRACTICES_PHOTOS_BUCKET } from "../utils";
-import { createMulchingPracticeSchema } from "./schemas";
+import { registerMulchingPracticeSchema } from "./schemas";
 
 export const getMulchingPracticeById = async (
   req: Request,
@@ -50,13 +50,13 @@ export const getMulchingPracticeById = async (
   }
 };
 
-export const createMulchingPractice = async (
+export const registerMulchingPractice = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   const areaId = req.params.areaId as string;
 
-  const result = createMulchingPracticeSchema.safeParse(req.body);
+  const result = registerMulchingPracticeSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
       error: result.error.flatten((issue) => issue.message).fieldErrors,
@@ -80,19 +80,15 @@ export const createMulchingPractice = async (
     // left in a folder no practice points to
     const practiceId = randomUUID();
 
-    const photosUploaded = await uploadFilesToFolder(
+    await uploadFilesToFolder(
       supabase,
       PRACTICES_PHOTOS_BUCKET,
       `${req.userId}/${practiceId}`,
       files,
     );
-    if (!photosUploaded) {
-      res.status(500).json({ error: "Failed to upload practice photos" });
-      return;
-    }
 
     // both rows are inserted in one transaction by the DB function
-    const { error: insertError } = await supabase.rpc(
+    const { error } = await supabase.rpc(
       "create_mulching_practice",
       {
         p_practice: {
@@ -124,9 +120,9 @@ export const createMulchingPractice = async (
       },
     );
 
-    if (insertError) {
+    if (error) {
       // 23505: one_active_practice_per_area
-      if (insertError.code === "23505") {
+      if (error.code === "23505") {
         res
           .status(409)
           .json({ error: "This area already has an active practice" });

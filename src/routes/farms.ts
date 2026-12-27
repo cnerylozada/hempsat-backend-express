@@ -1,6 +1,6 @@
 import { Router } from "express";
 import {
-  createFarm,
+  registerFarm,
   getFarmById,
   getMyFarmList,
 } from "../controllers/farms.controller";
@@ -13,6 +13,6 @@ const router = Router();
 
 router.get("/farms", authMiddleware, getMyFarmList);
 router.get("/farms/:id", authMiddleware, getFarmById);
-router.post("/farms", authMiddleware, titleDeedUploadMiddleware(MAX_TITLE_DEED_FILES), createFarm);
+router.post("/farms", authMiddleware, titleDeedUploadMiddleware(MAX_TITLE_DEED_FILES), registerFarm);
 
 export default router;

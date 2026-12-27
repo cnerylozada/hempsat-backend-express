@@ -1,12 +1,16 @@
 import { Router } from "express";
 import { getPracticeListByAreaId } from "../controllers/practices/practices.controller";
-import { createPracticeClosure } from "../controllers/practices/closure.controller";
 import {
-  createMulchingPractice,
+  registerPracticeClosure,
+  getPracticeClosure,
+  updatePracticeClosureSignature,
+} from "../controllers/practices/closure.controller";
+import {
+  registerMulchingPractice,
   getMulchingPracticeById,
 } from "../controllers/practices/mulching/mulching.controller";
 import {
-  createOrganicAmendmentsPractice,
+  registerOrganicAmendmentsPractice,
   getOrganicAmendmentsPracticeById,
 } from "../controllers/practices/organic-amendments/organic-amendments.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
@@ -26,7 +30,7 @@ router.post(
   "/practices/:areaId/mulching",
   authMiddleware,
   photosUpload(MAX_PRACTICE_PHOTOS),
-  createMulchingPractice,
+  registerMulchingPractice,
 );
 
 router.get(
@@ -38,14 +42,24 @@ router.post(
   "/practices/:areaId/organic-amendments",
   authMiddleware,
   photosUpload(MAX_PRACTICE_PHOTOS),
-  createOrganicAmendmentsPractice,
+  registerOrganicAmendmentsPractice,
 );
 
+router.get(
+  "/practices/:areaId/:practiceId/closure",
+  authMiddleware,
+  getPracticeClosure,
+);
 router.post(
   "/practices/:areaId/:practiceId/closure",
   authMiddleware,
   photosUpload(MAX_PRACTICE_PHOTOS),
-  createPracticeClosure,
+  registerPracticeClosure,
+);
+router.patch(
+  "/practices/:areaId/:practiceId/closure/signature",
+  authMiddleware,
+  updatePracticeClosureSignature,
 );
 
 export default router;

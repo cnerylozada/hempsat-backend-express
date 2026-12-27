@@ -44,11 +44,3 @@ export const registerAreaSchema = z
       });
     }
   });
-
-// the hash of the tx that recorded the area's canonical hash on chain
-export const updateAreaSignatureSchema = z.object({
-  signature: z
-    .string()
-    .regex(/^0x[0-9a-fA-F]{64}$/, "Must be a transaction hash (0x + 64 hex characters)")
-    .transform((signature) => signature.toLowerCase()),
-});

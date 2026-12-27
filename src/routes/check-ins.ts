@@ -1,10 +1,10 @@
 import { Router } from "express";
 import {
-  createMulchingCheckIn,
+  registerMulchingCheckIn,
   getMulchingCheckInListByPracticeId,
 } from "../controllers/check-ins/mulching/mulching.controller";
 import {
-  createOrganicAmendmentsCheckIn,
+  registerOrganicAmendmentsCheckIn,
   getOrganicAmendmentsCheckInListByPracticeId,
 } from "../controllers/check-ins/organic-amendments/organic-amendments.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
@@ -24,7 +24,7 @@ router.post(
   "/practices/:areaId/mulching/:practiceId/check-ins",
   authMiddleware,
   photosUpload(MAX_CHECK_IN_PHOTOS),
-  createMulchingCheckIn,
+  registerMulchingCheckIn,
 );
 
 router.get(
@@ -37,7 +37,7 @@ router.post(
   "/practices/:areaId/organic-amendments/:practiceId/check-ins",
   authMiddleware,
   photosUpload(MAX_CHECK_IN_PHOTOS),
-  createOrganicAmendmentsCheckIn,
+  registerOrganicAmendmentsCheckIn,
 );
 
 export default router;

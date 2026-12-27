@@ -4,7 +4,7 @@ import { coverageLevel } from "../../commons/land-schemas";
 import { mulchInputFields } from "../../commons/mulching-schemas";
 import { addMulchRules, pastDatetime } from "../../utils";
 
-export const createMulchingPracticeSchema = z
+export const registerMulchingPracticeSchema = z
   .object({
     ...baselineFields,
     startedAt: pastDatetime,

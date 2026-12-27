@@ -7,7 +7,7 @@ import { boundariesSchema } from "./commons/land-schemas";
 const normalizeName = (name: string) =>
   name.toLowerCase().trim().split(/\s+/).sort().join(" ");
 
-const createFarmSchema = z.object({
+const registerFarmSchema = z.object({
   name: z.string().min(10),
   boundaries: boundariesSchema,
 });
@@ -62,11 +62,11 @@ export const getMyFarmList = async (
   }
 };
 
-export const createFarm = async (
+export const registerFarm = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const result = createFarmSchema.safeParse(req.body);
+  const result = registerFarmSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
       error: result.error.flatten((issue) => issue.message).fieldErrors,

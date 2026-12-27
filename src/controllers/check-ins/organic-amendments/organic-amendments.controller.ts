@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { Request, Response } from "express";
 import { supabaseClient } from "../../../libs/supabase";
 import { uploadFilesToFolder } from "../../../libs/storage";
-import { createOrganicAmendmentsCheckInSchema } from "./schemas";
+import { registerOrganicAmendmentsCheckInSchema } from "./schemas";
 
 const CHECK_INS_PHOTOS_BUCKET = "check_ins_photos";
 
@@ -68,14 +68,14 @@ export const getOrganicAmendmentsCheckInListByPracticeId = async (
 
 // Photos are uploaded first to check_ins_photos/{userId}/{checkInId}/, then `check_ins` +
 // `organic_amendments_check_ins` are inserted atomically by the DB function.
-export const createOrganicAmendmentsCheckIn = async (
+export const registerOrganicAmendmentsCheckIn = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   const areaId = req.params.areaId as string;
   const practiceId = req.params.practiceId as string;
 
-  const result = createOrganicAmendmentsCheckInSchema.safeParse(req.body);
+  const result = registerOrganicAmendmentsCheckInSchema.safeParse(req.body);
   if (!result.success) {
     res.status(400).json({
       error: result.error.flatten((issue) => issue.message).fieldErrors,
@@ -115,18 +115,14 @@ export const createOrganicAmendmentsCheckIn = async (
     // fails afterwards, the photos are left in a folder no check-in points to
     const checkInId = randomUUID();
 
-    const photosUploaded = await uploadFilesToFolder(
+    await uploadFilesToFolder(
       supabase,
       CHECK_INS_PHOTOS_BUCKET,
       `${req.userId}/${checkInId}`,
       files,
     );
-    if (!photosUploaded) {
-      res.status(500).json({ error: "Failed to upload check-in photos" });
-      return;
-    }
 
-    const { error: insertError } = await supabase.rpc(
+    const { error } = await supabase.rpc(
       "create_organic_amendments_check_in",
       {
         p_check_in: {
@@ -163,10 +159,10 @@ export const createOrganicAmendmentsCheckIn = async (
       },
     );
 
-    if (insertError) {
+    if (error) {
       // P0001: the check-in triggers (dates that don't fit the practice, already planted)
-      if (insertError.code === "P0001") {
-        res.status(400).json({ error: insertError.message });
+      if (error.code === "P0001") {
+        res.status(400).json({ error: error.message });
         return;
       }
       res.status(500).json({ error: "Failed to save the check-in" });
