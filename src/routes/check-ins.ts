@@ -19,7 +19,6 @@ router.get(
   authMiddleware,
   getMulchingCheckInListByPracticeId,
 );
-
 router.post(
   "/practices/:areaId/mulching/:practiceId/check-ins",
   authMiddleware,
@@ -32,7 +31,6 @@ router.get(
   authMiddleware,
   getOrganicAmendmentsCheckInListByPracticeId,
 );
-
 router.post(
   "/practices/:areaId/organic-amendments/:practiceId/check-ins",
   authMiddleware,

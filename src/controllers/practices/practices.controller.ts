@@ -14,7 +14,7 @@ export const getPracticeListByAreaId = async (
         "id, type, crop, started_at, finished_at, tillage_practice, created_at",
       )
       .eq("area_id", areaId)
-      .order("started_at", { ascending: false });
+      .order("created_at", { ascending: false });
 
     if (error) {
       res.status(500).json({ error: error.message });

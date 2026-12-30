@@ -31,12 +31,12 @@ All routes are prefixed with `/api/v1` and need `Authorization: Bearer <JWT>`, e
 | GET | `/areas/:farmId/:areaId` | One area, same response as its POST |
 | PATCH | `/areas/:farmId/:areaId/signature` | Save the area's tx hash |
 | GET | `/practices/:areaId` | Practices of an area, newest first |
-| POST | `/practices/:areaId/mulching` | Start mulching: photos (1–10) + fields |
+| POST | `/practices/:areaId/mulching` | Start mulching: photos (1–4) + fields |
 | GET | `/practices/:areaId/mulching/:practiceId` | Mulching practice detail |
 | POST | `/practices/:areaId/mulching/:practiceId/check-ins` | Add a check-in: photos (1–4) + fields |
 | GET | `/practices/:areaId/mulching/:practiceId/check-ins` | Its check-ins, newest first |
 | | `/practices/:areaId/organic-amendments/...` | Compost & manure: the same four routes as mulching |
-| POST | `/practices/:areaId/:practiceId/closure` | Finish a practice of any type: photos (1–10) + fields |
+| POST | `/practices/:areaId/:practiceId/closure` | Finish a practice of any type: photos (1–4) + fields |
 | GET | `/practices/:areaId/:practiceId/closure` | The closure, same response as its POST |
 | PATCH | `/practices/:areaId/:practiceId/closure/signature` | Save the closure's tx hash |
 | GET | `/canonical-templates/:tableName` | Which fields of a record are hashed (public) |

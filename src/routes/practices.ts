@@ -16,7 +16,7 @@ import {
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { photosUpload } from "../libs/multer";
 
-const MAX_PRACTICE_PHOTOS = 10;
+const MAX_PRACTICE_PHOTOS = 4;
 
 const router = Router();
 
