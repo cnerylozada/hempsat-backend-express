@@ -36,6 +36,7 @@ All routes are prefixed with `/api/v1` and need `Authorization: Bearer <JWT>`, e
 | POST | `/practices/:areaId/mulching/:practiceId/check-ins` | Add a check-in: photos (1–4) + fields |
 | GET | `/practices/:areaId/mulching/:practiceId/check-ins` | Its check-ins, newest first |
 | | `/practices/:areaId/organic-amendments/...` | Compost & manure: the same four routes as mulching |
+| POST | `/practices/:areaId/cover-crops` | Start cover crops & beans: photos (1–4) + fields |
 | POST | `/practices/:areaId/:practiceId/closure` | Finish a practice of any type: photos (1–4) + fields |
 | GET | `/practices/:areaId/:practiceId/closure` | The closure, same response as its POST |
 | PATCH | `/practices/:areaId/:practiceId/closure/signature` | Save the closure's tx hash |
@@ -47,19 +48,20 @@ Always `{ error }`: a text, or for invalid form fields (400) an object with the 
 
 ### Request fields
 
-Requests with photos are multipart: photos go in `photoList`, nested values (`boundaries`, `tillage`, `fertilizer`, `burning`) as JSON strings, and optional fields are left out when empty. The accepted values are in each `schemas.ts` and in `src/controllers/commons/`.
+Requests with photos are multipart: photos go in `photoList`, nested values (`boundaries`, `species`, `tillage`, `fertilizer`, `burning`) as JSON strings, and optional fields are left out when empty. The accepted values are in each `schemas.ts` and in `src/controllers/commons/`.
 
 | Request | Required | Optional |
 |---|---|---|
 | Area | `name`, `description`, `crop`, `boundaries`, `monthsUnderPractice`, `tillageTimes`, `irrigated`, `residueManagement`, `addedAmendments`, `grewCoverCrops` | `tillageArea` (required if `tillageTimes` > 0), `fertilizerType` + `fertilizerYearlyAmountInKg` (together), `fertilizerOther` |
 | Start mulching | `crop`, `startedAt`, `material`, `materialState`, `source`, `mulchAmountInKg`, `coverage` | `plantedAt`, `materialOther`, `sourceDescription`, sub-forms |
 | Start compost & manure | `crop`, `startedAt`, `amendmentType`, `moisture`, `source`, `amendmentAmountInKg`, `coverage` | `plantedAt`, `amendmentOther`, `manureAnimal`, `manureAnimalOther`, `sourceDescription`, sub-forms |
+| Start cover crops & beans | `crop` (the main crop), `startedAt` (date sown), `species` (a list, at least one), `sowingPattern`, `coverage` | `plantedAt` (required if `sowingPattern` is `with_main_crop`), `speciesOther`, sub-forms |
 | Mulching check-in | `checkedAt` | `mulchRemaining` (omitted = none left), `plantedAt`, added mulch (`mulchAddedAt` + the mulch fields, all or none), sub-forms |
 | Compost & manure check-in | `checkedAt` | `plantedAt`, applied amendment (`amendmentAddedAt` + the amendment fields, all or none), sub-forms |
 | Closure | `finishedAt`, `endReason` | `harvestAt` + `harvestAmountInKg` (together), sub-forms |
 
 - **Sub-forms** `tillage`, `fertilizer`, `burning`: "Did any of these happen?". Sent only if it happened; check-ins and closures also send the date (`at`).
-- **"Other" fields** are required when "other" is picked. `manureAnimal` is required for manure, `sourceDescription` when the material was brought in.
+- **"Other" fields** are required when "other" is picked. `manureAnimal` is required for manure, `sourceDescription` when the material was brought in. `speciesOther` is one text for both `other_legume` and `other`.
 - **Dates** can't be in the future and follow start → check-ins → closure. A date that doesn't fit answers 400 with a message that names it.
 - **One active practice per area:** starting a second one answers 409.
 - **Finished practice:** a new check-in answers 409, a second closure 404.
@@ -85,7 +87,7 @@ Farmers earn credits only for a **change from the baseline** (additionality). Ze
 |---|---|---|
 | Mulch & keep crop residue → `mulching` | mulching; stop burning crop residue | Implemented |
 | Compost & manure → `organic_amendments` | compost/manure; cut synthetic nitrogen | Implemented |
-| Cover crops & beans → `cover_crops` | cover crops; legumes fixing nitrogen; intercropping | Future |
+| Cover crops & beans → `cover_crops` | cover crops; legumes fixing nitrogen; intercropping | Start implemented; check-ins future |
 | Every practice (shared snapshot and check-in step 2) | no-till / reduced tillage; stop burning; cut synthetic nitrogen | Implemented |
 
 **Baseline.** `areas` stores how the land was farmed before joining (~3 years), with one question per action we credit:
@@ -107,7 +109,7 @@ Only cropland is registered: grazing land, flooded rice paddies and recently cle
 |--------|---------|
 | `areas` | Registered land + baseline history |
 | `practices` | Day zero of a practice (shared answers) |
-| `mulching_practices`, `organic_amendments_practices` | Day zero, specific to each practice type |
+| `mulching_practices`, `organic_amendments_practices`, `cover_crops_practices` | Day zero, specific to each practice type |
 | `check_ins` | "Since your last check-in" (shared answers); many per practice |
 | `mulching_check_ins`, `organic_amendments_check_ins` | Check-in answers specific to each practice type |
 | `practice_closures` | How a practice ended and its harvest; points to its closing check-in |
@@ -128,5 +130,5 @@ JPG/PNG, up to 5 MB each, in private Supabase buckets (`areas_baseline_photos`, 
 ## Known gaps
 
 - Practices and normal check-ins are not recorded on chain yet.
-- Cover crops have no endpoints yet.
+- Cover crops can only be started and finished: no detail or check-in endpoints yet.
 - Material values are guesses from the mockup.

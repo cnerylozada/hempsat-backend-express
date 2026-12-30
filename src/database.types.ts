@@ -203,6 +203,45 @@ export type Database = {
           },
         ]
       }
+      cover_crops_practices: {
+        Row: {
+          coverage: Database["public"]["Enums"]["coverage_level"]
+          id: string
+          practice_id: string
+          practice_type: Database["public"]["Enums"]["practice_type"]
+          sowing_pattern: Database["public"]["Enums"]["sowing_pattern"]
+          species: Database["public"]["Enums"]["cover_crop_species"][]
+          species_other: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          coverage: Database["public"]["Enums"]["coverage_level"]
+          id?: string
+          practice_id: string
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          sowing_pattern: Database["public"]["Enums"]["sowing_pattern"]
+          species: Database["public"]["Enums"]["cover_crop_species"][]
+          species_other?: string | null
+        }
+        Update: {
+          coverage?: Database["public"]["Enums"]["coverage_level"]
+          id?: string
+          practice_id?: string
+          practice_type?: Database["public"]["Enums"]["practice_type"]
+          sowing_pattern?: Database["public"]["Enums"]["sowing_pattern"]
+          species?: Database["public"]["Enums"]["cover_crop_species"][]
+          species_other?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cover_crops_practices_practice_id_practice_type_fkey"
+            columns: ["practice_id", "practice_type"]
+            isOneToOne: false
+            referencedRelation: "practices"
+            referencedColumns: ["id", "type"]
+          },
+        ]
+      }
       farms: {
         Row: {
           address: string
@@ -676,6 +715,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_cover_crops_practice: {
+        Args: { p_cover_crop: Json; p_practice: Json }
+        Returns: string
+      }
       create_mulching_check_in: {
         Args: { p_check_in: Json; p_mulching: Json }
         Returns: string
@@ -700,6 +743,24 @@ export type Database = {
     Enums: {
       amendment_kind: "compost" | "manure" | "other"
       burn_material_kind: "crop_residue" | "weeds_or_brush" | "other"
+      cover_crop_species:
+        | "common_beans"
+        | "cowpea"
+        | "pigeon_pea"
+        | "lablab"
+        | "velvet_bean"
+        | "sunn_hemp"
+        | "vetch"
+        | "clover"
+        | "other_legume"
+        | "oats"
+        | "rye"
+        | "radish"
+        | "millet"
+        | "sorghum"
+        | "mustard"
+        | "buckwheat"
+        | "other"
       coverage_level: "all" | "about_half" | "small_part"
       fertilizer_kind: "urea" | "npk" | "other"
       input_source: "this_farm" | "brought_in"
@@ -723,6 +784,7 @@ export type Database = {
         | "cannot_continue"
       practice_type: "mulching" | "organic_amendments" | "cover_crops"
       residue_management: "burned" | "removed" | "left_on_soil" | "plowed_in"
+      sowing_pattern: "alone" | "with_main_crop"
       tillage_practice: "conventional" | "reduced" | "no_till" | "native_fallow"
     }
     CompositeTypes: {
@@ -853,6 +915,25 @@ export const Constants = {
     Enums: {
       amendment_kind: ["compost", "manure", "other"],
       burn_material_kind: ["crop_residue", "weeds_or_brush", "other"],
+      cover_crop_species: [
+        "common_beans",
+        "cowpea",
+        "pigeon_pea",
+        "lablab",
+        "velvet_bean",
+        "sunn_hemp",
+        "vetch",
+        "clover",
+        "other_legume",
+        "oats",
+        "rye",
+        "radish",
+        "millet",
+        "sorghum",
+        "mustard",
+        "buckwheat",
+        "other",
+      ],
       coverage_level: ["all", "about_half", "small_part"],
       fertilizer_kind: ["urea", "npk", "other"],
       input_source: ["this_farm", "brought_in"],
@@ -879,6 +960,7 @@ export const Constants = {
       ],
       practice_type: ["mulching", "organic_amendments", "cover_crops"],
       residue_management: ["burned", "removed", "left_on_soil", "plowed_in"],
+      sowing_pattern: ["alone", "with_main_crop"],
       tillage_practice: ["conventional", "reduced", "no_till", "native_fallow"],
     },
   },

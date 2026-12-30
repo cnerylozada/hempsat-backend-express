@@ -105,3 +105,22 @@ export const addAmendmentRules = (a: AmendmentShape, ctx: z.RefinementCtx) => {
   requiredOnlyWhen(a.source === "brought_in", a.sourceDescription, "sourceDescription",
     "sourceDescription is required when it was brought in, and only then", ctx);
 };
+
+type CoverCropShape = {
+  species: string[];
+  speciesOther?: string | undefined;
+  sowingPattern: string;
+  plantedAt?: string | undefined;
+};
+
+export const addCoverCropRules = (c: CoverCropShape, ctx: z.RefinementCtx) => {
+  requiredOnlyWhen(c.species.includes("other_legume") || c.species.includes("other"), c.speciesOther, "speciesOther",
+    "speciesOther is required when the species include other_legume or other, and only then", ctx);
+  if (c.sowingPattern === "with_main_crop" && !c.plantedAt) {
+    ctx.addIssue({
+      code: "custom",
+      message: "plantedAt is required when the cover crop was sown with the main crop",
+      path: ["plantedAt"],
+    });
+  }
+};
